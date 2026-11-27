@@ -1,0 +1,249 @@
+import {
+  Building2,
+  CalendarDays,
+  ChevronDown,
+  FileImage,
+  House,
+  LogOut,
+  MessageCircleQuestion,
+  Mic,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { signOut } from "@/app/auth/actions";
+
+type NavigationItem = {
+  label: string;
+  icon: LucideIcon;
+  href?: string;
+  active?: boolean;
+};
+
+const navigationItems: NavigationItem[] = [
+  { label: "Home", icon: House, href: "/", active: true },
+  { label: "Timeline", icon: CalendarDays },
+  { label: "Ask your site", icon: MessageCircleQuestion },
+  { label: "Evidence", icon: FileImage },
+];
+
+function SitePicker({ compact = false }: { compact?: boolean }) {
+  return (
+    <details className={`site-picker group relative ${compact ? "w-auto" : ""}`}>
+      <summary
+        aria-label="Choose a site"
+        className={`flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-md border border-white/[0.07] bg-elevated px-3 text-left outline-none transition-colors hover:border-white/[0.13] focus-visible:ring-2 focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden ${compact ? "w-11 justify-center px-0" : "w-full"}`}
+      >
+        <span className="flex size-7 shrink-0 items-center justify-center rounded bg-white/[0.06] text-muted">
+          <Building2 aria-hidden="true" size={15} strokeWidth={1.8} />
+        </span>
+        {!compact && (
+          <>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] leading-4 text-muted">
+                Current site
+              </span>
+              <span className="block truncate text-sm font-medium text-foreground">
+                No site selected
+              </span>
+            </span>
+            <ChevronDown
+              aria-hidden="true"
+              className="shrink-0 text-muted transition-transform group-open:rotate-180"
+              size={15}
+            />
+          </>
+        )}
+      </summary>
+      <div
+        className={`absolute ${compact ? "right-0" : "left-0"} top-[calc(100%+8px)] z-30 w-64 rounded-md border border-white/[0.1] bg-elevated p-3 shadow-xl shadow-black/20`}
+      >
+        <p className="text-sm font-medium text-foreground">No sites yet</p>
+        <p className="mt-1 text-xs leading-5 text-muted">
+          Site access will be available after authentication is set up.
+        </p>
+      </div>
+    </details>
+  );
+}
+
+function Navigation({ mobile = false }: { mobile?: boolean }) {
+  const items = mobile
+    ? [
+        ...navigationItems.slice(0, 2),
+        { label: "Capture", icon: Mic },
+        ...navigationItems.slice(2),
+      ]
+    : navigationItems;
+
+  return (
+    <nav aria-label={mobile ? "Mobile navigation" : "Main navigation"}>
+      <ul
+        className={
+          mobile
+            ? "grid grid-cols-5 gap-1"
+            : "space-y-1"
+        }
+      >
+        {items.map(({ label, icon: Icon, href, active }) => (
+          <li className="min-w-0" key={label}>
+            {href ? (
+              <Link
+                aria-current={active ? "page" : undefined}
+                className={
+                  mobile
+                    ? "flex min-h-14 flex-col items-center justify-center gap-1 rounded-md bg-accent/[0.1] px-1 text-[10px] font-semibold text-accent"
+                    : "flex min-h-11 items-center gap-3 rounded-md bg-accent/[0.1] px-3 text-sm font-semibold text-accent"
+                }
+                href={href}
+              >
+                <Icon aria-hidden="true" size={mobile ? 18 : 17} strokeWidth={1.8} />
+                <span className="truncate">{label}</span>
+              </Link>
+            ) : (
+              <button
+                aria-disabled="true"
+                className={
+                  mobile
+                    ? "flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-md px-1 text-[10px] font-medium text-muted opacity-65"
+                    : "flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-muted opacity-65"
+                }
+                disabled
+                title={`${label} will be available in a later phase.`}
+                type="button"
+              >
+                <Icon aria-hidden="true" size={mobile ? 18 : 17} strokeWidth={1.8} />
+                <span className="truncate">{label}</span>
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export function SiteShell({
+  children,
+  authEnabled = false,
+}: {
+  children: ReactNode;
+  authEnabled?: boolean;
+}) {
+  return (
+    <div className="min-h-dvh bg-background text-foreground md:flex">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-[248px] flex-col border-r border-white/[0.07] bg-[#121c24] px-4 py-5 md:flex">
+        <Link
+          aria-label="SiteSaathi home"
+          className="flex items-center gap-3 rounded-md px-2 py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+          href="/"
+        >
+          <Image
+            alt=""
+            className="size-9 rounded-md"
+            height={36}
+            priority
+            src="/site-mark.svg"
+            width={36}
+          />
+          <span>
+            <span className="block text-sm font-semibold tracking-[-0.02em] text-foreground">
+              SiteSaathi
+            </span>
+            <span className="mt-0.5 block text-[11px] text-muted">
+              Site memory, made clear
+            </span>
+          </span>
+        </Link>
+
+        <div className="mt-8">
+          <SitePicker />
+        </div>
+
+        <div className="mt-8">
+          <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted/80">
+            Workspace
+          </p>
+          <Navigation />
+        </div>
+
+        <button
+          className="mt-6 flex min-h-11 items-center justify-center gap-2 rounded-md bg-accent px-3 text-sm font-semibold text-[#10231d] opacity-55"
+          disabled
+          title="Recording becomes available after sign-in and site setup."
+          type="button"
+        >
+          <Mic aria-hidden="true" size={16} />
+          Record site update
+        </button>
+
+        <div className="mt-auto rounded-md border border-white/[0.07] bg-surface p-3">
+          <p className="text-xs font-medium text-foreground">Site access</p>
+          <p className="mt-1 text-xs leading-5 text-muted">
+            Site creation and daily updates are next.
+          </p>
+          {authEnabled && (
+            <form action={signOut} className="mt-3 border-t border-white/[0.07] pt-3">
+              <button
+                className="flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-sm font-medium text-muted transition-colors hover:bg-white/[0.05] hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                type="submit"
+              >
+                <LogOut aria-hidden="true" size={15} />
+                Sign out
+              </button>
+            </form>
+          )}
+        </div>
+      </aside>
+
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col md:pl-[248px]">
+        <header className="flex min-h-[68px] items-center justify-between border-b border-white/[0.07] px-4 sm:px-6 md:hidden">
+          <Link
+            aria-label="SiteSaathi home"
+            className="flex items-center gap-2.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
+            href="/"
+          >
+            <Image
+              alt=""
+              className="size-8 rounded-md"
+              height={32}
+              priority
+              src="/site-mark.svg"
+              width={32}
+            />
+            <span className="text-sm font-semibold tracking-[-0.02em] text-foreground">
+              SiteSaathi
+            </span>
+          </Link>
+          <div className="flex items-center gap-2">
+            <SitePicker compact />
+            {authEnabled && (
+              <form action={signOut}>
+                <button
+                  aria-label="Sign out"
+                  className="flex size-11 items-center justify-center rounded-md border border-white/[0.07] bg-elevated text-muted outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent/70"
+                  type="submit"
+                >
+                  <LogOut aria-hidden="true" size={17} />
+                </button>
+              </form>
+            )}
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-28 pt-6 sm:px-6 sm:pt-8 md:px-9 md:pb-10 md:pt-10 xl:px-12">
+          {children}
+          <footer className="mt-10 border-t border-white/[0.07] pt-4 text-xs leading-5 text-muted">
+            SiteSaathi keeps reported information distinct from confirmed
+            records.
+          </footer>
+        </main>
+
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-white/[0.08] bg-[#121c24]/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 backdrop-blur md:hidden">
+          <Navigation mobile />
+        </div>
+      </div>
+    </div>
+  );
+}
