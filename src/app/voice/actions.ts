@@ -123,8 +123,17 @@ export async function reviewVoiceCandidate(
     };
   }
 
+  const resultingStatus =
+    parsed.data.decision === "confirm"
+      ? "confirmed"
+      : parsed.data.decision === "dispute"
+        ? "disputed"
+        : "reported";
+
   revalidatePath("/");
   revalidatePath("/timeline");
   revalidatePath(`/sites/${parsed.data.siteId}`);
-  redirect(`/sites/${parsed.data.siteId}#${eventId}`);
+  redirect(
+    `/sites/${parsed.data.siteId}?reviewed=${resultingStatus}&event=${eventId}#event-${eventId}`,
+  );
 }

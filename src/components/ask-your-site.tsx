@@ -1,8 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
 import {
   AlertCircle,
   AlertTriangle,
@@ -10,9 +10,7 @@ import {
   Bot,
   Calendar,
   CheckCircle2,
-  Clock,
   ExternalLink,
-  FileCheck,
   FileText,
   HelpCircle,
   Lightbulb,
@@ -21,43 +19,14 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { askSiteAction, type AskFormState } from "@/app/sites/[siteId]/ask/actions";
-import type { SiteEventStatus } from "@/lib/supabase/database.types";
+import { StatusBadge } from "@/components/status-badge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { GroundedSource } from "@/lib/ask-contract";
-
-function StatusBadge({ status }: { status: SiteEventStatus }) {
-  switch (status) {
-    case "confirmed":
-      return (
-        <span className="inline-flex items-center gap-1 rounded bg-[#72D6B0]/10 px-2 py-0.5 text-xs font-semibold text-[#72D6B0]">
-          <CheckCircle2 size={12} />
-          Confirmed
-        </span>
-      );
-    case "disputed":
-      return (
-        <span className="inline-flex items-center gap-1 rounded bg-[#E47D7D]/10 px-2 py-0.5 text-xs font-semibold text-[#E47D7D]">
-          <AlertCircle size={12} />
-          Disputed
-        </span>
-      );
-    case "documented":
-      return (
-        <span className="inline-flex items-center gap-1 rounded bg-[#7FB7E8]/10 px-2 py-0.5 text-xs font-semibold text-[#7FB7E8]">
-          <FileCheck size={12} />
-          Documented
-        </span>
-      );
-    case "reported":
-    default:
-      return (
-        <span className="inline-flex items-center gap-1 rounded bg-[#E8B86D]/10 px-2 py-0.5 text-xs font-semibold text-[#E8B86D]">
-          <Clock size={12} />
-          Reported
-        </span>
-      );
-  }
-}
+import { formatEventTypeLabel } from "@/lib/evidence-meta";
 
 function SourceCard({
   source,
@@ -72,17 +41,17 @@ function SourceCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={source.status} />
-            <span className="text-xs font-medium text-muted">
-              {source.event_type.replaceAll("_", " ")}
-            </span>
+            <Badge variant="outline">
+              {formatEventTypeLabel(source.event_type)}
+            </Badge>
             {source.occurred_on && (
               <span className="flex items-center gap-1 text-xs text-muted">
-                <Calendar size={12} />
+                <Calendar aria-hidden="true" size={12} />
                 {source.occurred_on}
               </span>
             )}
           </div>
-          <h4 className="mt-2 text-sm font-semibold text-foreground">
+          <h4 className="mt-2.5 text-sm font-semibold text-foreground">
             {source.title}
           </h4>
           <p className="mt-1 line-clamp-3 text-xs leading-5 text-muted">
@@ -90,11 +59,11 @@ function SourceCard({
           </p>
         </div>
         <Link
-          className="inline-flex items-center gap-1 rounded border border-white/[0.1] px-2.5 py-1 text-xs font-medium text-muted hover:border-white/[0.2] hover:text-foreground"
+          className="inline-flex min-h-9 items-center gap-1 rounded-md border border-white/[0.1] px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:border-white/[0.2] hover:text-foreground"
           href={`/sites/${siteId}#event-${source.event_id}`}
         >
           View update
-          <ArrowRight size={12} />
+          <ArrowRight aria-hidden="true" size={12} />
         </Link>
       </div>
 
@@ -121,7 +90,11 @@ function SourceCard({
                       width={20}
                     />
                   ) : (
-                    <FileText className="text-accent" size={14} />
+                    <FileText
+                      aria-hidden="true"
+                      className="text-accent"
+                      size={14}
+                    />
                   )}
                   <span className="max-w-[140px] truncate text-foreground">
                     {ev.file_name}
@@ -133,7 +106,7 @@ function SourceCard({
                     rel="noreferrer"
                     target="_blank"
                   >
-                    <ExternalLink size={12} />
+                    <ExternalLink aria-hidden="true" size={12} />
                   </Link>
                 </div>
               );
@@ -166,78 +139,99 @@ export function AskYourSite({
   };
 
   const result = state.result;
+  const confirmedCount =
+    result?.sources.filter((s) => s.status === "confirmed").length ?? 0;
+  const unconfirmedCount =
+    result?.sources.filter((s) => s.status !== "confirmed").length ?? 0;
 
   return (
     <div className="space-y-6">
       <section className="rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-accent/20 bg-accent/[0.08] text-accent">
-            <MessageCircleQuestion aria-hidden="true" size={18} strokeWidth={1.8} />
+            <MessageCircleQuestion
+              aria-hidden="true"
+              size={18}
+              strokeWidth={1.8}
+            />
           </span>
           <div className="flex-1">
             <h2 className="text-base font-semibold text-foreground">
               Ask questions about {siteName}
             </h2>
             <p className="mt-1 text-xs leading-5 text-muted sm:text-sm">
-              Answers are strictly grounded in site timeline updates and attached
-              evidence. General assumptions and unrecorded facts are never invented.
+              Answers are grounded strictly in site records and attached
+              evidence, distinguishing reported updates from confirmed facts.
             </p>
           </div>
         </div>
 
         <form action={formAction} className="mt-5 space-y-4">
-          <div className="relative">
-            <input
-              aria-label="Question about site records"
-              className="w-full rounded-md border border-white/[0.12] bg-[#121c24] px-4 py-3 pl-11 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-              name="question"
-              onChange={(e) => setQuestionValue(e.target.value)}
-              placeholder="e.g. When was cement delivered? What was the worker count yesterday?"
-              required
-              type="text"
-              value={questionValue}
-            />
-            <Search
-              aria-hidden="true"
-              className="absolute left-3.5 top-3.5 text-muted"
-              size={17}
-            />
-            <button
-              className="absolute right-2 top-2 inline-flex items-center gap-1.5 rounded bg-accent px-3 py-1.5 text-xs font-semibold text-[#10231d] transition-colors hover:bg-[#8de2c2] disabled:opacity-50"
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="relative flex-1">
+              <Input
+                aria-label="Question about site records"
+                className="pl-10"
+                enterKeyHint="search"
+                name="question"
+                onChange={(e) => setQuestionValue(e.target.value)}
+                placeholder="e.g. When was cement delivered? What was the worker count?"
+                required
+                type="text"
+                value={questionValue}
+              />
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
+                size={16}
+              />
+            </div>
+            <Button
               disabled={isPending || questionValue.trim().length < 2}
               type="submit"
             >
               {isPending ? (
                 <>
-                  <Loader2 className="animate-spin" size={13} />
-                  Searching...
+                  <Loader2
+                    aria-hidden="true"
+                    className="motion-safe:animate-spin"
+                    size={15}
+                  />
+                  Searching…
                 </>
               ) : (
                 <>
-                  <Sparkles size={13} />
-                  Ask Site
+                  <Sparkles aria-hidden="true" size={15} />
+                  Ask site
                 </>
               )}
-            </button>
+            </Button>
           </div>
 
           {state.error && (
-            <p className="flex items-center gap-2 rounded-md border border-danger/20 bg-danger/[0.07] px-3 py-2 text-xs font-medium text-danger">
-              <AlertCircle size={14} />
+            <p
+              className="animate-fade-in flex items-center gap-2 rounded-md border border-danger/25 bg-danger/[0.08] px-3 py-2 text-xs font-medium text-danger"
+              role="alert"
+            >
+              <AlertCircle aria-hidden="true" size={14} />
               {state.error}
             </p>
           )}
 
           {suggestedQuestions.length > 0 && (
-            <div className="space-y-2 pt-2">
+            <div className="space-y-2 pt-1">
               <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
-                <Lightbulb className="text-warning" size={13} />
-                Suggested questions for this site:
+                <Lightbulb
+                  aria-hidden="true"
+                  className="text-warning"
+                  size={13}
+                />
+                Suggested questions from site records:
               </p>
               <div className="flex flex-wrap gap-2">
                 {suggestedQuestions.map((q) => (
                   <button
-                    className="rounded-md border border-white/[0.07] bg-elevated px-2.5 py-1.5 text-left text-xs text-muted transition-colors hover:border-white/[0.18] hover:text-foreground"
+                    className="min-h-9 rounded-md border border-white/[0.08] bg-elevated px-3 py-1.5 text-left text-xs text-muted transition-colors hover:border-white/[0.18] hover:text-foreground"
                     key={q}
                     onClick={() => handleSuggestedClick(q)}
                     type="button"
@@ -253,17 +247,21 @@ export function AskYourSite({
 
       {/* Answer & Citations Card */}
       {result && (
-        <section
+        <motion.section
+          animate={{ opacity: 1, y: 0 }}
           aria-labelledby="site-answer-heading"
           className="rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-6"
+          initial={{ opacity: 0, y: 8 }}
+          key={`${result.question}-${result.sources.length}`}
+          transition={{ duration: 0.2, ease: "easeOut" }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-4">
             <div className="flex items-center gap-2">
               <span className="flex size-7 items-center justify-center rounded bg-accent/[0.1] text-accent">
                 {result.mode === "gemini" ? (
-                  <Sparkles size={14} />
+                  <Sparkles aria-hidden="true" size={14} />
                 ) : (
-                  <Search size={14} />
+                  <Search aria-hidden="true" size={14} />
                 )}
               </span>
               <h3
@@ -271,42 +269,63 @@ export function AskYourSite({
                 id="site-answer-heading"
               >
                 {result.mode === "gemini"
-                  ? "AI Grounded Site Answer"
-                  : "Keyword Search Match"}
+                  ? "Grounded site answer"
+                  : "Record search match"}
               </h3>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {result.insufficient_evidence ? (
-                <span className="inline-flex items-center gap-1 rounded bg-warning/10 px-2.5 py-0.5 text-xs font-medium text-warning">
-                  <HelpCircle size={12} />
-                  Insufficient Evidence
-                </span>
+                <Badge variant="warning">
+                  <HelpCircle aria-hidden="true" size={12} />
+                  Not found in site records
+                </Badge>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded bg-accent/10 px-2.5 py-0.5 text-xs font-medium text-accent">
-                  <CheckCircle2 size={12} />
-                  Grounded in Records
-                </span>
+                <Badge variant="accent">
+                  <CheckCircle2 aria-hidden="true" size={12} />
+                  Grounded in site records
+                </Badge>
               )}
             </div>
           </div>
 
           <div className="mt-4 space-y-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Query: &ldquo;{result.question}&rdquo;
+              Question: &ldquo;{result.question}&rdquo;
             </p>
-            <div className="whitespace-pre-line rounded-md border border-white/[0.05] bg-[#121c24] p-4 text-sm leading-6 text-foreground">
+            <div className="whitespace-pre-line rounded-md border border-white/[0.06] bg-[#121c24] p-4 text-sm leading-6 text-foreground">
               {result.answer}
             </div>
+
+            {result.sources.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+                <span>Source breakdown:</span>
+                {confirmedCount > 0 && (
+                  <Badge variant="accent">
+                    {confirmedCount} confirmed
+                  </Badge>
+                )}
+                {unconfirmedCount > 0 && (
+                  <Badge variant="info">
+                    {unconfirmedCount} reported / unconfirmed
+                  </Badge>
+                )}
+              </div>
+            )}
 
             {result.confidence_note && (
               <p className="flex items-start gap-1.5 text-xs leading-5 text-muted">
                 {result.confidence_note.includes("Warning") ? (
                   <AlertTriangle
+                    aria-hidden="true"
                     className="mt-0.5 shrink-0 text-danger"
                     size={14}
                   />
                 ) : (
-                  <Bot className="mt-0.5 shrink-0 text-accent" size={14} />
+                  <Bot
+                    aria-hidden="true"
+                    className="mt-0.5 shrink-0 text-accent"
+                    size={14}
+                  />
                 )}
                 <span>{result.confidence_note}</span>
               </p>
@@ -317,11 +336,11 @@ export function AskYourSite({
           <div className="mt-6 space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted">
-                Cited Source Records ({result.sources.length})
+                Source records ({result.sources.length})
               </h4>
               {result.sources.length === 0 && (
                 <span className="text-xs text-muted">
-                  No records supported this query
+                  Not found in site records
                 </span>
               )}
             </div>
@@ -334,12 +353,12 @@ export function AskYourSite({
               </ul>
             ) : (
               <p className="rounded-md border border-white/[0.05] bg-[#121c24] p-4 text-xs leading-5 text-muted">
-                No matching site updates or evidence items were cited for this
-                answer.
+                Not found in site records. No matching updates or attached
+                evidence supported this question.
               </p>
             )}
           </div>
-        </section>
+        </motion.section>
       )}
     </div>
   );

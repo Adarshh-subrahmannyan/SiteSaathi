@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { getAppUrl, getSupabasePublicConfig } from "@/lib/env";
+import { applyOnboardingSetup, type OnboardingMetadata } from "@/lib/onboarding";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AuthActionState = {
@@ -13,9 +14,14 @@ export type AuthActionState = {
 const emailSchema = z.string().trim().email();
 const passwordSchema = z.string().min(8).max(128);
 const signUpSchema = z.object({
-  fullName: z.string().trim().max(120),
+  fullName: z.string().trim().min(1).max(120),
   email: emailSchema,
   password: passwordSchema,
+  role: z.enum(["contractor", "site_supervisor"]).default("contractor"),
+  siteAction: z.enum(["create", "join", "later"]).default("later"),
+  siteName: z.string().trim().max(120).optional(),
+  organizationName: z.string().trim().max(120).optional(),
+  inviteCode: z.string().trim().max(32).optional(),
 });
 const signInSchema = z.object({
   email: emailSchema,
@@ -83,22 +89,46 @@ export async function signUp(
   _previousState: AuthActionState,
   formData: FormData,
 ): Promise<AuthActionState> {
+  const rawRole = parseFormValue(formData, "role") || "contractor";
+  const rawSiteAction = parseFormValue(formData, "site_action") || "later";
   const parsed = signUpSchema.safeParse({
     fullName: parseFormValue(formData, "full_name"),
     email: parseFormValue(formData, "email"),
     password: parseFormValue(formData, "password"),
+    role: rawRole,
+    siteAction: rawSiteAction,
+    siteName: parseFormValue(formData, "site_name"),
+    organizationName: parseFormValue(formData, "organization_name"),
+    inviteCode: parseFormValue(formData, "invite_code"),
   });
 
   if (!parsed.success) {
     return {
       error:
-        "Enter a valid email, a name of at most 120 characters, and a password with at least 8 characters.",
+        "Enter your full name, a valid email address, and a password with at least 8 characters.",
     };
+  }
+
+  if (parsed.data.siteAction === "create" && !parsed.data.siteName) {
+    return { error: "Enter a site name to create your workspace." };
+  }
+  if (parsed.data.siteAction === "join" && !parsed.data.inviteCode) {
+    return { error: "Enter an invite code to join a site." };
   }
 
   if (!isConfigured()) {
     return unavailableState();
   }
+
+  const onboardingMeta: OnboardingMetadata = {
+    full_name: parsed.data.fullName,
+    role: parsed.data.role,
+    onboarding_site_action: parsed.data.siteAction,
+    onboarding_site_name: parsed.data.siteName || undefined,
+    onboarding_organization_name: parsed.data.organizationName || undefined,
+    onboarding_invite_code: parsed.data.inviteCode?.toUpperCase() || undefined,
+    onboarding_completed: false,
+  };
 
   try {
     const supabase = await createSupabaseServerClient();
@@ -106,7 +136,7 @@ export async function signUp(
       email: parsed.data.email,
       password: parsed.data.password,
       options: {
-        data: { full_name: parsed.data.fullName },
+        data: onboardingMeta,
         emailRedirectTo: new URL("/auth/callback", getAppUrl()).toString(),
       },
     });
@@ -117,7 +147,11 @@ export async function signUp(
       };
     }
 
-    if (data.session) {
+    if (data.session && data.user) {
+      const setup = await applyOnboardingSetup(supabase, data.user, onboardingMeta);
+      if (setup.siteId) {
+        redirect(`/sites/${setup.siteId}`);
+      }
       redirect("/");
     }
 

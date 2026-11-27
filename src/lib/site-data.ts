@@ -10,6 +10,11 @@ import {
   isEvidenceMimeType,
   type StoredEvidence,
 } from "@/lib/evidence";
+import {
+  classifyEvidenceCategory,
+  type EvidenceListItem,
+  type LinkedEventSummary,
+} from "@/lib/evidence-meta";
 import type { RetrievedSiteEvent } from "@/lib/ask-contract";
 
 export type Site = Database["public"]["Tables"]["sites"]["Row"];
@@ -20,10 +25,24 @@ export type Organization =
   Database["public"]["Tables"]["organizations"]["Row"];
 export type VoiceCandidate =
   Database["public"]["Tables"]["voice_candidates"]["Row"];
+export type SiteInvite =
+  Database["public"]["Tables"]["site_invites"]["Row"];
+
+export type TimelineEventEvidence = {
+  id: string;
+  file_name: string;
+  mime_type: string;
+};
 
 export type TimelineEvent = SiteEvent & {
   siteName: string;
+  authorName: string;
   history: EventStatusHistory[];
+  evidence: TimelineEventEvidence[];
+};
+
+export type WorkspaceVoiceCandidate = VoiceCandidate & {
+  siteName: string;
 };
 
 async function getSiteNames(siteIds: string[]): Promise<Map<string, string>> {
@@ -42,6 +61,47 @@ async function getSiteNames(siteIds: string[]): Promise<Map<string, string>> {
   }
 
   return new Map(data.map((site) => [site.id, site.name]));
+}
+
+/**
+ * Resolves display names for users across the provided site IDs.
+ * Falls back cleanly to the current user's own profile when optional
+ * `get_site_member_profiles` RPC is not yet applied on the remote DB.
+ */
+async function getAuthorNameMap(
+  siteIds: string[],
+  currentUserId: string,
+): Promise<Map<string, string>> {
+  const supabase = await createSupabaseServerClient();
+  const map = new Map<string, string>();
+
+  const { data: ownProfile } = await supabase
+    .from("profiles")
+    .select("id, full_name")
+    .eq("id", currentUserId)
+    .maybeSingle();
+
+  if (ownProfile?.full_name?.trim()) {
+    map.set(currentUserId, ownProfile.full_name.trim());
+  }
+
+  await Promise.all(
+    siteIds.map(async (siteId) => {
+      const { data, error } = await supabase.rpc("get_site_member_profiles", {
+        target_site_id: siteId,
+      });
+      if (error || !Array.isArray(data)) {
+        return;
+      }
+      for (const row of data) {
+        if (row.full_name?.trim()) {
+          map.set(row.user_id, row.full_name.trim());
+        }
+      }
+    }),
+  );
+
+  return map;
 }
 
 export async function getCurrentUser() {
@@ -115,27 +175,74 @@ export async function canManageSite(siteId: string): Promise<boolean> {
   return data;
 }
 
-export async function getSiteEvidence(
-  siteId: string,
-): Promise<StoredEvidence[]> {
+export async function getSiteInvites(siteId: string): Promise<{
+  supported: boolean;
+  invites: SiteInvite[];
+}> {
   const supabase = await createSupabaseServerClient();
-  const { data: evidence, error } = await supabase
-    .from("evidence")
+  const { data, error } = await supabase
+    .from("site_invites")
     .select("*")
     .eq("site_id", siteId)
+    .gt("expires_at", new Date().toISOString())
     .order("created_at", { ascending: false })
-    .limit(50);
+    .limit(10);
 
   if (error) {
-    throw new Error(`Unable to load site evidence: ${error.message}`);
+    return { supported: false, invites: [] };
+  }
+
+  return { supported: true, invites: data };
+}
+
+async function enrichEvidenceRows(
+  rows: Database["public"]["Tables"]["evidence"]["Row"][],
+  currentUserId: string,
+): Promise<EvidenceListItem[]> {
+  if (rows.length === 0) {
+    return [];
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const siteIds = [...new Set(rows.map((item) => item.site_id))];
+  const eventIds = [
+    ...new Set(
+      rows
+        .map((item) => item.site_event_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ];
+
+  const [siteNames, authorNames, eventsResult] = await Promise.all([
+    getSiteNames(siteIds),
+    getAuthorNameMap(siteIds, currentUserId),
+    eventIds.length > 0
+      ? supabase
+          .from("site_events")
+          .select("id, title, status, event_type")
+          .in("id", eventIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+
+  const eventMap = new Map<string, LinkedEventSummary>();
+  if (!eventsResult.error && eventsResult.data) {
+    for (const ev of eventsResult.data) {
+      eventMap.set(ev.id, {
+        id: ev.id,
+        title: ev.title,
+        status: ev.status,
+        event_type: ev.event_type,
+      });
+    }
   }
 
   return Promise.all(
-    evidence.map(async (item) => {
+    rows.map(async (item) => {
       const mimeType = item.mime_type;
       if (item.bucket_id !== EVIDENCE_BUCKET || !isEvidenceMimeType(mimeType)) {
         throw new Error("Site evidence contains invalid storage metadata.");
       }
+
       const { data, error: signedUrlError } = await supabase.storage
         .from(EVIDENCE_BUCKET)
         .createSignedUrl(item.storage_path, 60);
@@ -145,9 +252,62 @@ export async function getSiteEvidence(
         );
       }
 
-      return { ...item, mime_type: mimeType, signedUrl: data.signedUrl };
+      const linkedEvent = item.site_event_id
+        ? (eventMap.get(item.site_event_id) ?? null)
+        : null;
+
+      const uploaderName =
+        item.uploaded_by === currentUserId
+          ? authorNames.get(item.uploaded_by)
+            ? `You (${authorNames.get(item.uploaded_by)})`
+            : "You"
+          : (authorNames.get(item.uploaded_by) ?? "Site member");
+
+      return {
+        id: item.id,
+        site_id: item.site_id,
+        site_event_id: item.site_event_id,
+        uploaded_by: item.uploaded_by,
+        file_name: item.file_name,
+        mime_type: mimeType,
+        size_bytes: item.size_bytes,
+        created_at: item.created_at,
+        signedUrl: data.signedUrl,
+        siteName: siteNames.get(item.site_id) ?? "Site",
+        uploaderName,
+        category: classifyEvidenceCategory(
+          item.file_name,
+          mimeType,
+          linkedEvent?.event_type,
+        ),
+        linkedEvent,
+      };
     }),
   );
+}
+
+export async function getSiteEvidence(
+  siteId: string,
+  limit = 50,
+): Promise<EvidenceListItem[]> {
+  const supabase = await createSupabaseServerClient();
+  const [user, evidenceResult] = await Promise.all([
+    getCurrentUser(),
+    supabase
+      .from("evidence")
+      .select("*")
+      .eq("site_id", siteId)
+      .order("created_at", { ascending: false })
+      .limit(limit),
+  ]);
+
+  if (evidenceResult.error) {
+    throw new Error(
+      `Unable to load site evidence: ${evidenceResult.error.message}`,
+    );
+  }
+
+  return enrichEvidenceRows(evidenceResult.data, user.id);
 }
 
 export async function getEvidenceById(
@@ -204,21 +364,39 @@ export async function getVoiceCandidate(
 }
 
 export async function getPendingVoiceCandidates(
-  siteId: string,
-): Promise<VoiceCandidate[]> {
+  siteId?: string,
+  limit = 20,
+): Promise<WorkspaceVoiceCandidate[]> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("voice_candidates")
     .select("*")
-    .eq("site_id", siteId)
     .eq("review_status", "pending_review")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (siteId) {
+    query = query.eq("site_id", siteId);
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     throw new Error(`Unable to load pending voice candidates: ${error.message}`);
   }
 
-  return data;
+  if (data.length === 0) {
+    return [];
+  }
+
+  const siteNames = await getSiteNames([
+    ...new Set(data.map((candidate) => candidate.site_id)),
+  ]);
+
+  return data.map((candidate) => ({
+    ...candidate,
+    siteName: siteNames.get(candidate.site_id) ?? "Site",
+  }));
 }
 
 export async function getTimelineEvents(
@@ -226,6 +404,8 @@ export async function getTimelineEvents(
   limit?: number,
 ): Promise<TimelineEvent[]> {
   const supabase = await createSupabaseServerClient();
+  const user = await getCurrentUser();
+
   let eventQuery = supabase
     .from("site_events")
     .select("*")
@@ -250,16 +430,23 @@ export async function getTimelineEvents(
   }
 
   const eventIds = events.map((event) => event.id);
-  const [siteNames, historyResult] = await Promise.all([
-    getSiteNames([
-      ...new Set(events.map((event) => event.site_id)),
-    ]),
-    supabase
-      .from("event_status_history")
-      .select("*")
-      .in("event_id", eventIds)
-      .order("changed_at", { ascending: false }),
-  ]);
+  const siteIds = [...new Set(events.map((event) => event.site_id))];
+
+  const [siteNames, authorNames, historyResult, evidenceResult] =
+    await Promise.all([
+      getSiteNames(siteIds),
+      getAuthorNameMap(siteIds, user.id),
+      supabase
+        .from("event_status_history")
+        .select("*")
+        .in("event_id", eventIds)
+        .order("changed_at", { ascending: false }),
+      supabase
+        .from("evidence")
+        .select("id, site_event_id, file_name, mime_type")
+        .in("site_event_id", eventIds)
+        .order("created_at", { ascending: false }),
+    ]);
 
   if (historyResult.error) {
     throw new Error(
@@ -274,14 +461,41 @@ export async function getTimelineEvents(
     historyByEvent.set(entry.event_id, entries);
   });
 
-  return events.map((event) => ({
-    ...event,
-    siteName: siteNames.get(event.site_id) ?? "Site",
-    history: historyByEvent.get(event.id) ?? [],
-  }));
+  const evidenceByEvent = new Map<string, TimelineEventEvidence[]>();
+  if (!evidenceResult.error && evidenceResult.data) {
+    evidenceResult.data.forEach((ev) => {
+      if (!ev.site_event_id) return;
+      const list = evidenceByEvent.get(ev.site_event_id) ?? [];
+      list.push({
+        id: ev.id,
+        file_name: ev.file_name,
+        mime_type: ev.mime_type,
+      });
+      evidenceByEvent.set(ev.site_event_id, list);
+    });
+  }
+
+  return events.map((event) => {
+    const resolvedName = authorNames.get(event.created_by);
+    const authorName =
+      event.created_by === user.id
+        ? resolvedName
+          ? `You (${resolvedName})`
+          : "You"
+        : (resolvedName ?? "Site member");
+
+    return {
+      ...event,
+      siteName: siteNames.get(event.site_id) ?? "Site",
+      authorName,
+      history: historyByEvent.get(event.id) ?? [],
+      evidence: evidenceByEvent.get(event.id) ?? [],
+    };
+  });
 }
 
-export function getStatusLabel(status: SiteEventStatus): string {
+export function getStatusLabel(status: SiteEventStatus | "pending_review"): string {
+  if (status === "pending_review") return "Needs review";
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
 
@@ -393,7 +607,6 @@ export async function getRetrievedSiteEvents(
     }
   }
 
-  // Return matching records first, followed by remaining events to supply sufficient context
   return [...matches, ...nonMatches.slice(0, Math.max(0, 15 - matches.length))];
 }
 
@@ -438,50 +651,22 @@ export async function getSuggestedSiteQuestions(
   return Array.from(suggestions).slice(0, 4);
 }
 
-export async function getAllAccessibleEvidence(): Promise<
-  Array<StoredEvidence & { siteName: string }>
-> {
+export async function getAllAccessibleEvidence(
+  limit = 60,
+): Promise<EvidenceListItem[]> {
   const supabase = await createSupabaseServerClient();
-  const { data: evidence, error } = await supabase
-    .from("evidence")
-    .select("*")
-    .order("created_at", { ascending: false })
-    .limit(60);
+  const [user, evidenceResult] = await Promise.all([
+    getCurrentUser(),
+    supabase
+      .from("evidence")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(limit),
+  ]);
 
-  if (error) {
-    throw new Error(`Unable to load evidence: ${error.message}`);
+  if (evidenceResult.error) {
+    throw new Error(`Unable to load evidence: ${evidenceResult.error.message}`);
   }
 
-  if (!evidence || evidence.length === 0) {
-    return [];
-  }
-
-  const siteIds = [...new Set(evidence.map((item) => item.site_id))];
-  const siteNames = await getSiteNames(siteIds);
-
-  return Promise.all(
-    evidence.map(async (item) => {
-      const mimeType = item.mime_type;
-      if (item.bucket_id !== EVIDENCE_BUCKET || !isEvidenceMimeType(mimeType)) {
-        throw new Error("Evidence item contains invalid storage metadata.");
-      }
-      const { data, error: signedUrlError } = await supabase.storage
-        .from(EVIDENCE_BUCKET)
-        .createSignedUrl(item.storage_path, 60);
-
-      if (signedUrlError) {
-        throw new Error(
-          `Unable to prepare evidence preview: ${signedUrlError.message}`,
-        );
-      }
-
-      return {
-        ...item,
-        mime_type: mimeType,
-        signedUrl: data.signedUrl,
-        siteName: siteNames.get(item.site_id) ?? "Site",
-      };
-    }),
-  );
+  return enrichEvidenceRows(evidenceResult.data, user.id);
 }
-

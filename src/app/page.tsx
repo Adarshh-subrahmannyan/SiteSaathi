@@ -1,28 +1,45 @@
 import {
   ArrowUpRight,
+  CalendarDays,
+  CheckCircle2,
   ClipboardList,
+  Clock,
   FileImage,
   MapPin,
+  MessageCircleQuestion,
+  Mic,
+  Paperclip,
   Plus,
-  ShieldCheck,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { SiteShell } from "@/components/site-shell";
+import { StatusBadge } from "@/components/status-badge";
+import { Badge } from "@/components/ui/badge";
+import { formatEventTypeLabel, getEvidenceCategoryLabel } from "@/lib/evidence-meta";
+import { applyOnboardingSetup } from "@/lib/onboarding";
 import {
   getAccessibleSites,
-  getStatusLabel,
+  getAllAccessibleEvidence,
+  getCurrentUser,
+  getPendingVoiceCandidates,
   getTimelineEvents,
 } from "@/lib/site-data";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function EmptyPanel({
   icon: Icon,
   title,
   description,
+  actionHref,
+  actionLabel,
 }: {
   icon: LucideIcon;
   title: string;
   description: string;
+  actionHref?: string;
+  actionLabel?: string;
 }) {
   return (
     <section className="rounded-lg border border-white/[0.07] bg-surface p-5 sm:p-6">
@@ -32,198 +49,304 @@ function EmptyPanel({
         </span>
         <div>
           <h2 className="text-sm font-semibold text-foreground">{title}</h2>
-          <p className="mt-1.5 max-w-sm text-sm leading-6 text-muted">
+          <p className="mt-1.5 max-w-md text-sm leading-6 text-muted">
             {description}
           </p>
+          {actionHref && actionLabel && (
+            <Link
+              className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+              href={actionHref}
+            >
+              {actionLabel}
+              <ArrowUpRight aria-hidden="true" size={14} />
+            </Link>
+          )}
         </div>
       </div>
     </section>
   );
 }
 
-export default async function Home() {
-  const [sites, recentEvents] = await Promise.all([
-    getAccessibleSites(),
-    getTimelineEvents(undefined, 5),
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ siteId?: string }>;
+}) {
+  const { siteId: requestedSiteId } = await searchParams;
+  const user = await getCurrentUser();
+  let sites = await getAccessibleSites();
+
+  if (sites.length === 0) {
+    const supabase = await createSupabaseServerClient();
+    const onboarding = await applyOnboardingSetup(supabase, user);
+    if (onboarding.siteId) {
+      sites = await getAccessibleSites();
+    }
+  }
+
+  const selectedSite =
+    sites.find((s) => s.id === requestedSiteId) ?? sites[0] ?? null;
+
+  const [recentEvents, pendingCandidates, recentEvidence] = await Promise.all([
+    getTimelineEvents(selectedSite?.id, 12),
+    getPendingVoiceCandidates(selectedSite?.id, 5),
+    getAllAccessibleEvidence(8),
   ]);
 
+  const siteEvidence = selectedSite
+    ? recentEvidence.filter((item) => item.site_id === selectedSite.id).slice(0, 4)
+    : recentEvidence.slice(0, 4);
+
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const todaysEvents = recentEvents.filter(
+    (ev) => ev.occurred_on === todayIso || ev.created_at.startsWith(todayIso),
+  );
+  const itemsAwaitingConfirmation = recentEvents.filter(
+    (ev) => ev.status === "reported",
+  );
+
+  const captureHref = selectedSite
+    ? `/sites/${selectedSite.id}/voice`
+    : "/sites/new";
+  const askHref = selectedSite ? `/sites/${selectedSite.id}/ask` : "/ask";
+
   return (
-    <SiteShell authEnabled sites={sites}>
-      <div className="space-y-7 sm:space-y-9">
+    <SiteShell
+      activeHref="/"
+      activeSiteId={selectedSite?.id}
+      authEnabled
+      sites={sites}
+    >
+      <div className="space-y-7 sm:space-y-8">
+        {/* Header + site switcher / primary actions */}
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
-              Overview
+              Home dashboard
             </p>
-            <h1 className="mt-2 text-[26px] font-semibold tracking-[-0.035em] text-foreground sm:text-[30px]">
-              Site overview
+            <h1 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-[28px]">
+              {selectedSite ? selectedSite.name : "Site workspace"}
             </h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
-              A clear record of what happened on site, with its source attached.
+            <p className="mt-1.5 max-w-xl text-sm leading-6 text-muted">
+              Record site updates, review transcripts, and keep reported items
+              distinct from confirmed records.
             </p>
           </div>
-          <Link
-            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-[#10231d] transition-colors hover:bg-[#8de2c2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            href="/sites/new"
-          >
-            <Plus aria-hidden="true" size={16} />
-            Create a site
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              className="inline-flex min-h-11 items-center gap-2 rounded-md border border-white/[0.1] bg-elevated px-4 text-sm font-semibold text-foreground transition-colors hover:border-white/[0.2]"
+              href="/sites/new"
+            >
+              <Plus aria-hidden="true" size={16} />
+              New site
+            </Link>
+            <Link
+              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-[#10231d] transition-colors hover:bg-[#8de2c2] motion-safe:active:scale-[0.97]"
+              href={captureHref}
+            >
+              <Mic aria-hidden="true" size={16} />
+              {selectedSite ? "Record site update" : "Create first site"}
+            </Link>
+          </div>
         </header>
 
-        <section className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.85fr)]">
-          <div className="relative overflow-hidden rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-8">
-            <div className="pointer-events-none absolute -right-12 -top-20 size-64 rounded-full border border-accent/[0.08]" />
-            <div className="pointer-events-none absolute -right-2 -top-10 size-44 rounded-full border border-accent/[0.08]" />
-            <div className="relative max-w-2xl">
-              <span className="flex size-10 items-center justify-center rounded-md border border-accent/20 bg-accent/[0.08] text-accent">
-                <MapPin aria-hidden="true" size={19} strokeWidth={1.8} />
-              </span>
-              <p className="mt-6 text-xs font-semibold uppercase tracking-[0.15em] text-muted">
-                {sites.length === 0
-                  ? "Ready for your first site"
-                  : `${sites.length} ${sites.length === 1 ? "site" : "sites"} in your workspace`}
-              </p>
-              <h2 className="mt-2 max-w-lg text-xl font-semibold tracking-[-0.025em] text-foreground sm:text-2xl">
-                {sites.length === 0
-                  ? "Start a trusted site record"
-                  : "Keep every site update in view"}
-              </h2>
-              <p className="mt-3 max-w-xl text-sm leading-6 text-muted">
-                Create a site, capture daily progress, and keep reported
-                information distinct from updates your team has reviewed.
-              </p>
+        {/* Site switcher strip when multiple sites exist */}
+        {sites.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-medium text-muted">Active site:</span>
+            {sites.map((site) => (
               <Link
-                className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-md border border-white/[0.1] px-4 text-sm font-semibold text-foreground transition-colors hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                href={sites[0] ? `/sites/${sites[0].id}` : "/sites/new"}
+                className={`min-h-9 inline-flex items-center rounded-md px-3 text-xs font-semibold transition-colors ${
+                  site.id === selectedSite?.id
+                    ? "bg-accent text-[#10231d]"
+                    : "border border-white/[0.08] bg-surface text-muted hover:border-white/[0.16] hover:text-foreground"
+                }`}
+                href={`/?siteId=${site.id}`}
+                key={site.id}
               >
-                {sites[0] ? "Open site timeline" : "Set up your first site"}
-                <ArrowUpRight aria-hidden="true" className="ml-1" size={15} />
+                {site.name}
               </Link>
-              <p className="mt-3 text-xs text-muted">
-                Voice capture will be added in a later phase.
-              </p>
+            ))}
+          </div>
+        )}
+
+        {/* Top row: Prominent voice capture + Today's real summary */}
+        <section className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
+          <div className="rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+                  Voice-first capture
+                </p>
+                <h2 className="mt-2 text-lg font-semibold tracking-[-0.02em] text-foreground sm:text-xl">
+                  {selectedSite
+                    ? `Record what happened at ${selectedSite.name}`
+                    : "Start your first construction site"}
+                </h2>
+                <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+                  Speak naturally in English, Malayalam, or Hindi. Audio stays in
+                  private evidence and produces an editable transcript for human
+                  review.
+                </p>
+              </div>
+              <span className="hidden size-11 shrink-0 items-center justify-center rounded-md border border-accent/25 bg-accent/[0.1] text-accent sm:flex">
+                <Mic aria-hidden="true" size={20} />
+              </span>
+            </div>
+
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link
+                className="inline-flex min-h-11 items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-[#10231d] transition-colors hover:bg-[#8de2c2] motion-safe:active:scale-[0.97]"
+                href={captureHref}
+              >
+                <Mic aria-hidden="true" size={16} />
+                {selectedSite ? "Record site update" : "Set up a site"}
+              </Link>
+              {selectedSite && (
+                <>
+                  <Link
+                    className="inline-flex min-h-11 items-center gap-2 rounded-md border border-white/[0.1] bg-elevated px-4 text-sm font-semibold text-foreground transition-colors hover:border-white/[0.2]"
+                    href={`/sites/${selectedSite.id}/updates/new`}
+                  >
+                    <Plus aria-hidden="true" size={16} />
+                    Add daily update
+                  </Link>
+                  <Link
+                    className="inline-flex min-h-11 items-center gap-2 rounded-md border border-white/[0.1] px-4 text-sm font-semibold text-muted transition-colors hover:border-white/[0.2] hover:text-foreground"
+                    href={askHref}
+                  >
+                    <MessageCircleQuestion aria-hidden="true" size={16} />
+                    Ask your site
+                  </Link>
+                </>
+              )}
             </div>
           </div>
 
-          <section className="rounded-lg border border-white/[0.07] bg-surface p-5 sm:p-6">
-            <div className="flex items-center gap-2">
-              <ShieldCheck
-                aria-hidden="true"
-                className="text-info"
-                size={17}
-                strokeWidth={1.8}
-              />
-              <h2 className="text-sm font-semibold text-foreground">
-                Built around trust
-              </h2>
+          <section className="rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <CalendarDays
+                  aria-hidden="true"
+                  className="text-info"
+                  size={16}
+                />
+                <h2 className="text-sm font-semibold text-foreground">
+                  Today&apos;s summary
+                </h2>
+              </div>
+              <span className="text-xs text-muted">{todayIso}</span>
             </div>
-            <p className="mt-4 text-sm leading-6 text-muted">
-              Updates start as reported. A site manager can document, confirm,
-              or dispute them with a recorded note.
-            </p>
-            <div className="mt-5 border-t border-white/[0.07] pt-4">
-              <p className="text-xs font-medium text-muted">Current setup</p>
-              <p className="mt-2 text-sm font-medium text-foreground">
-                {sites.length === 0 ? "No sites yet" : "Access-controlled"}
+
+            {todaysEvents.length === 0 ? (
+              <p className="mt-4 text-sm leading-6 text-muted">
+                No updates recorded today
+                {selectedSite ? ` for ${selectedSite.name}` : ""}.
               </p>
-              <p className="mt-1 text-xs leading-5 text-muted">
-                Site records are loaded through your authenticated session and
-                database access policies.
-              </p>
+            ) : (
+              <dl className="mt-4 grid grid-cols-3 gap-3">
+                <div className="rounded-md border border-white/[0.06] bg-elevated p-3">
+                  <dt className="text-[11px] text-muted">Updates</dt>
+                  <dd className="mt-1 text-lg font-semibold tabular-nums text-foreground">
+                    {todaysEvents.length}
+                  </dd>
+                </div>
+                <div className="rounded-md border border-white/[0.06] bg-elevated p-3">
+                  <dt className="text-[11px] text-muted">Confirmed</dt>
+                  <dd className="mt-1 text-lg font-semibold tabular-nums text-accent">
+                    {todaysEvents.filter((e) => e.status === "confirmed").length}
+                  </dd>
+                </div>
+                <div className="rounded-md border border-white/[0.06] bg-elevated p-3">
+                  <dt className="text-[11px] text-muted">Reported</dt>
+                  <dd className="mt-1 text-lg font-semibold tabular-nums text-info">
+                    {todaysEvents.filter((e) => e.status === "reported").length}
+                  </dd>
+                </div>
+              </dl>
+            )}
+
+            <div className="mt-4 flex items-center justify-between border-t border-white/[0.07] pt-3 text-xs text-muted">
+              <span>
+                {sites.length} {sites.length === 1 ? "site" : "sites"} accessible
+              </span>
+              {selectedSite && (
+                <Link
+                  className="font-semibold text-accent hover:underline"
+                  href={`/sites/${selectedSite.id}`}
+                >
+                  Open full site &rarr;
+                </Link>
+              )}
             </div>
           </section>
         </section>
 
-        <section className="space-y-4">
+        {/* Items awaiting confirmation */}
+        <section className="space-y-3">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-foreground">Your sites</h2>
+              <h2 className="text-base font-semibold text-foreground">
+                Items awaiting confirmation
+              </h2>
               <p className="mt-1 text-sm text-muted">
-                Only sites available to your account are listed.
+                Voice transcripts waiting for review and reported updates not yet
+                confirmed.
               </p>
             </div>
-            {sites.length > 0 && (
-              <Link
-                className="text-sm font-medium text-accent hover:underline"
-                href="/timeline"
-              >
-                View all updates
-              </Link>
-            )}
           </div>
-          {sites.length === 0 ? (
+
+          {pendingCandidates.length === 0 &&
+          itemsAwaitingConfirmation.length === 0 ? (
             <EmptyPanel
-              icon={MapPin}
-              title="Your site list is empty"
-              description="Create a site to start a timeline. Your updates will be isolated by site membership."
+              icon={CheckCircle2}
+              title="Nothing waiting for review"
+              description="New voice recordings and unconfirmed daily updates will appear here until reviewed."
             />
           ) : (
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {sites.map((site) => (
+            <div className="grid gap-3 md:grid-cols-2">
+              {pendingCandidates.map((candidate) => (
                 <Link
-                  className="rounded-lg border border-white/[0.07] bg-surface p-5 transition-colors hover:border-accent/30 hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  href={`/sites/${site.id}`}
-                  key={site.id}
+                  className="flex flex-col justify-between rounded-lg border border-warning/25 bg-surface p-4 transition-colors hover:border-warning/50 hover:bg-elevated"
+                  href={`/sites/${candidate.site_id}/voice/${candidate.id}`}
+                  key={candidate.id}
                 >
-                  <p className="text-xs font-medium text-muted">Site</p>
-                  <h3 className="mt-2 truncate text-base font-semibold text-foreground">
-                    {site.name}
-                  </h3>
-                  <p className="mt-3 text-xs text-muted">
-                    Created{" "}
-                    {new Date(site.created_at).toLocaleDateString()}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-muted">
+                      {candidate.siteName} · {formatEventTypeLabel(candidate.event_type)}
+                    </span>
+                    <StatusBadge status="pending_review" />
+                  </div>
+                  <p className="mt-2.5 line-clamp-2 text-sm font-medium text-foreground">
+                    {candidate.transcript}
+                  </p>
+                  <p className="mt-3 text-xs font-semibold text-warning">
+                    Review transcript &rarr;
                   </p>
                 </Link>
               ))}
-            </div>
-          )}
-        </section>
 
-        <section className="space-y-4">
-          <div>
-            <h2 className="text-base font-semibold text-foreground">
-              Recent updates
-            </h2>
-            <p className="mt-1 text-sm text-muted">
-              The latest reported and reviewed activity.
-            </p>
-          </div>
-          {recentEvents.length === 0 ? (
-            <EmptyPanel
-              icon={ClipboardList}
-              title="No updates recorded"
-              description="Add a manual daily update from a site timeline to begin a persisted record."
-            />
-          ) : (
-            <div className="space-y-3">
-              {recentEvents.map((event) => (
+              {itemsAwaitingConfirmation.slice(0, 4).map((event) => (
                 <Link
-                  className="block rounded-lg border border-white/[0.07] bg-surface p-4 transition-colors hover:border-white/[0.14] sm:p-5"
-                  href={`/sites/${event.site_id}`}
+                  className="flex flex-col justify-between rounded-lg border border-white/[0.08] bg-surface p-4 transition-colors hover:border-info/40 hover:bg-elevated"
+                  href={`/sites/${event.site_id}#event-${event.id}`}
                   key={event.id}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs font-medium text-muted">
-                      {event.siteName}
+                      {event.siteName} · {formatEventTypeLabel(event.event_type)}
                     </span>
-                    <span className="rounded-full border border-white/[0.1] px-2.5 py-1 text-[11px] font-medium text-accent">
-                      {getStatusLabel(event.status)}
-                    </span>
+                    <StatusBadge status={event.status} />
                   </div>
-                  <h3 className="mt-3 text-sm font-semibold text-foreground">
+                  <h3 className="mt-2.5 truncate text-sm font-semibold text-foreground">
                     {event.title}
                   </h3>
-                  <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted">
+                  <p className="mt-1 line-clamp-1 text-xs text-muted">
                     {event.details}
                   </p>
-                  <p className="mt-3 text-xs text-muted">
-                    Work date{" "}
-                    {event.occurred_on
-                      ? new Date(`${event.occurred_on}T12:00:00`).toLocaleDateString()
-                      : "not stated"}
-                    {" · "}Recorded{" "}
-                    {new Date(event.created_at).toLocaleString()}
+                  <p className="mt-3 flex items-center gap-1 text-xs text-info">
+                    <Clock aria-hidden="true" size={12} />
+                    Needs confirmation
                   </p>
                 </Link>
               ))}
@@ -231,18 +354,176 @@ export default async function Home() {
           )}
         </section>
 
-        <section className="grid gap-4 lg:grid-cols-2">
-          <EmptyPanel
-            icon={FileImage}
-            title="Evidence library"
-            description="Photos and documents will be linked to site records when evidence storage is added."
-          />
-          <EmptyPanel
-            icon={ShieldCheck}
-            title="Voice capture"
-            description="AI extraction is not part of this phase. Manual updates remain explicitly reported until reviewed."
-          />
+        {/* Recent timeline updates + Recent evidence uploads */}
+        <section className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+          <div className="space-y-3">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-foreground">
+                  Recent timeline updates
+                </h2>
+                <p className="mt-1 text-sm text-muted">
+                  Latest site records with category and trust status separated.
+                </p>
+              </div>
+              <Link
+                className="text-sm font-medium text-accent hover:underline"
+                href="/timeline"
+              >
+                View timeline
+              </Link>
+            </div>
+
+            {recentEvents.length === 0 ? (
+              <EmptyPanel
+                actionHref={selectedSite ? `/sites/${selectedSite.id}/updates/new` : "/sites/new"}
+                actionLabel={selectedSite ? "Add daily update" : "Create a site"}
+                description="No site updates recorded yet."
+                icon={ClipboardList}
+                title="No timeline updates"
+              />
+            ) : (
+              <div className="space-y-3">
+                {recentEvents.slice(0, 5).map((event) => (
+                  <Link
+                    className="block rounded-lg border border-white/[0.07] bg-surface p-4 transition-colors hover:border-white/[0.16] sm:p-5"
+                    href={`/sites/${event.site_id}#event-${event.id}`}
+                    key={event.id}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-medium text-muted">
+                          {event.siteName}
+                        </span>
+                        <Badge variant="outline">
+                          {formatEventTypeLabel(event.event_type)}
+                        </Badge>
+                      </div>
+                      <StatusBadge status={event.status} />
+                    </div>
+                    <h3 className="mt-2.5 text-sm font-semibold text-foreground">
+                      {event.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted">
+                      {event.details}
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+                      <span>
+                        Work date{" "}
+                        {event.occurred_on
+                          ? new Date(
+                              `${event.occurred_on}T12:00:00`,
+                            ).toLocaleDateString()
+                          : "not stated"}
+                      </span>
+                      <span>By {event.authorName}</span>
+                      {event.evidence.length > 0 && (
+                        <span className="inline-flex items-center gap-1 text-info">
+                          <Paperclip aria-hidden="true" size={12} />
+                          {event.evidence.length}{" "}
+                          {event.evidence.length === 1 ? "file" : "files"}
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-end justify-between gap-3">
+              <div>
+                <h2 className="text-base font-semibold text-foreground">
+                  Recent evidence uploads
+                </h2>
+                <p className="mt-1 text-sm text-muted">
+                  Photos, audio notes, PDFs, and delivery slips.
+                </p>
+              </div>
+              <Link
+                className="text-sm font-medium text-accent hover:underline"
+                href={
+                  selectedSite
+                    ? `/evidence?siteId=${selectedSite.id}`
+                    : "/evidence"
+                }
+              >
+                Open library
+              </Link>
+            </div>
+
+            {siteEvidence.length === 0 ? (
+              <EmptyPanel
+                actionHref={selectedSite ? `/sites/${selectedSite.id}#evidence` : undefined}
+                actionLabel={selectedSite ? "Upload evidence" : undefined}
+                description="Photos, audio recordings, delivery slips, and documents uploaded for your sites will appear here."
+                icon={FileImage}
+                title="No evidence uploaded yet"
+              />
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+                {siteEvidence.map((item) => {
+                  const isImage = item.mime_type.startsWith("image/");
+                  return (
+                    <Link
+                      className="flex items-center gap-3.5 rounded-lg border border-white/[0.07] bg-surface p-3 transition-colors hover:border-white/[0.16]"
+                      href={`/evidence?siteId=${item.site_id}`}
+                      key={item.id}
+                    >
+                      {isImage ? (
+                        <Image
+                          alt={`Evidence thumbnail: ${item.file_name}`}
+                          className="size-14 shrink-0 rounded-md bg-[#111b23] object-cover"
+                          height={56}
+                          src={item.signedUrl}
+                          unoptimized
+                          width={56}
+                        />
+                      ) : (
+                        <span className="flex size-14 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-[#111b23] text-info">
+                          {item.category === "audio" ? (
+                            <Mic aria-hidden="true" size={18} />
+                          ) : (
+                            <FileImage aria-hidden="true" size={18} />
+                          )}
+                        </span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant="default">
+                            {getEvidenceCategoryLabel(item.category)}
+                          </Badge>
+                          <span className="truncate text-[11px] text-muted">
+                            {item.siteName}
+                          </span>
+                        </div>
+                        <p className="mt-1 truncate text-sm font-medium text-foreground">
+                          {item.file_name}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-muted">
+                          {item.uploaderName} ·{" "}
+                          {new Date(item.created_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </section>
+
+        {/* Sites strip if only 1 or 0 sites to keep creation clear */}
+        {sites.length === 0 && (
+          <EmptyPanel
+            actionHref="/sites/new"
+            actionLabel="Create your first site"
+            description="Create a site to start recording updates, attaching evidence, and querying site history."
+            icon={MapPin}
+            title="Your site list is empty"
+          />
+        )}
       </div>
     </SiteShell>
   );

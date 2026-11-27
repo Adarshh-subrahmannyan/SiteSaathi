@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -7,6 +8,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type SiteActionState = {
   error?: string;
+  updatedStatus?: "reported" | "documented" | "confirmed" | "disputed";
+  updatedAt?: number;
 };
 
 function readFormValue(formData: FormData, key: string): string {
@@ -166,5 +169,79 @@ export async function changeUpdateStatus(
   revalidatePath("/");
   revalidatePath("/timeline");
   revalidatePath(`/sites/${parsed.data.siteId}`);
+  return {
+    updatedStatus: parsed.data.status,
+    updatedAt: Date.now(),
+  };
+}
+
+const inviteSchema = z.object({
+  siteId: z.string().uuid(),
+  role: z.enum(["site_supervisor", "member"]),
+});
+
+export async function createSiteInvite(
+  _previousState: SiteActionState,
+  formData: FormData,
+): Promise<SiteActionState> {
+  const parsed = inviteSchema.safeParse({
+    siteId: readFormValue(formData, "site_id"),
+    role: readFormValue(formData, "role") || "member",
+  });
+
+  if (!parsed.success) {
+    return { error: "Select a valid site and member role." };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError) {
+    throw new Error(`Unable to verify the current user: ${userError.message}`);
+  }
+  if (!userData.user) {
+    redirect("/auth/login");
+  }
+
+  const code = `SITE-${randomBytes(3).toString("hex").toUpperCase()}`;
+  const { error } = await supabase.from("site_invites").insert({
+    site_id: parsed.data.siteId,
+    code,
+    role: parsed.data.role,
+    created_by: userData.user.id,
+  });
+
+  if (error) {
+    return {
+      error:
+        "Unable to generate an invite code right now. Ensure site invite migrations are applied.",
+    };
+  }
+
+  revalidatePath(`/sites/${parsed.data.siteId}`);
   return {};
+}
+
+const revokeInviteSchema = z.object({
+  inviteId: z.string().uuid(),
+  siteId: z.string().uuid(),
+});
+
+export async function revokeSiteInvite(formData: FormData): Promise<void> {
+  const parsed = revokeInviteSchema.safeParse({
+    inviteId: readFormValue(formData, "invite_id"),
+    siteId: readFormValue(formData, "site_id"),
+  });
+
+  if (!parsed.success) {
+    return;
+  }
+
+  const supabase = await createSupabaseServerClient();
+  await supabase
+    .from("site_invites")
+    .delete()
+    .eq("id", parsed.data.inviteId)
+    .eq("site_id", parsed.data.siteId);
+
+  revalidatePath(`/sites/${parsed.data.siteId}`);
 }

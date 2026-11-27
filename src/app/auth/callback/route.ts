@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getAppUrl, getSupabasePublicConfig } from "@/lib/env";
+import { applyOnboardingSetup } from "@/lib/onboarding";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function getSafeRedirectPath(value: string | null, origin: string): string {
@@ -22,17 +23,22 @@ export async function GET(request: NextRequest) {
   }
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
     return NextResponse.redirect(new URL("/auth/login?error=callback", request.url));
   }
 
   const origin = getAppUrl();
-  const path = getSafeRedirectPath(
-    request.nextUrl.searchParams.get("next"),
-    origin,
-  );
+  const requestedNext = request.nextUrl.searchParams.get("next");
+  let path = getSafeRedirectPath(requestedNext, origin);
+
+  if (!requestedNext && data.user) {
+    const setup = await applyOnboardingSetup(supabase, data.user);
+    if (setup.siteId) {
+      path = `/sites/${setup.siteId}`;
+    }
+  }
 
   return NextResponse.redirect(new URL(path, origin));
 }

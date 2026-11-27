@@ -157,7 +157,15 @@ export async function POST(
   }
 
   return NextResponse.json(
-    { candidateId },
+    {
+      candidateId,
+      preview: {
+        language: extraction.language,
+        transcript: extraction.transcript,
+        eventType: extraction.event_type,
+        uncertainties: extraction.uncertainties,
+      },
+    },
     {
       status: 201,
       headers: { "Cache-Control": "private, no-store" },

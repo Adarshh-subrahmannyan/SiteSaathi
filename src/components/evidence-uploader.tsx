@@ -2,6 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import { Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import type { SiteEvent } from "@/lib/site-data";
 
 const maxBytes = 12 * 1024 * 1024;
@@ -21,6 +25,7 @@ export function EvidenceUploader({
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  const [isDeliverySlip, setIsDeliverySlip] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -41,6 +46,16 @@ export function EvidenceUploader({
       return;
     }
 
+    if (
+      isDeliverySlip &&
+      !/(delivery|slip|challan|invoice|bill|receipt)/i.test(file.name)
+    ) {
+      formData.set(
+        "file",
+        new File([file], `delivery-slip-${file.name}`, { type: file.type }),
+      );
+    }
+
     setPending(true);
     try {
       const response = await fetch(`/api/sites/${siteId}/evidence`, {
@@ -58,6 +73,7 @@ export function EvidenceUploader({
           return;
         }
         form.reset();
+        setIsDeliverySlip(false);
         setMessage("Evidence uploaded to this private site library.");
         router.refresh();
         return;
@@ -73,16 +89,11 @@ export function EvidenceUploader({
 
   return (
     <form className="space-y-4" onSubmit={submit}>
-      <div className="space-y-2">
-        <label
-          className="block text-sm font-medium text-foreground"
-          htmlFor="evidence-file"
-        >
-          Photo or document
-        </label>
+      <div className="space-y-1.5">
+        <Label htmlFor="evidence-file">Photo or document</Label>
         <input
           accept="image/jpeg,image/png,image/webp,application/pdf"
-          className="block min-h-11 w-full rounded-md border border-white/[0.1] bg-[#111b23] text-sm text-muted file:mr-3 file:min-h-11 file:border-0 file:bg-elevated file:px-3 file:text-sm file:font-medium file:text-foreground"
+          className="block min-h-11 w-full rounded-md border border-white/[0.12] bg-[#111b23] text-sm text-muted file:mr-3 file:min-h-11 file:border-0 file:bg-elevated file:px-3 file:text-sm file:font-medium file:text-foreground"
           disabled={pending}
           id="evidence-file"
           name="file"
@@ -90,40 +101,40 @@ export function EvidenceUploader({
           type="file"
         />
         <p className="text-xs leading-5 text-muted">
-          JPEG, PNG, WebP, or PDF. Maximum 12 MB. Evidence is stored privately
-          and visible only to authorized site members.
+          JPEG, PNG, WebP, or PDF up to 12 MB. Stored privately for authorized
+          site members only.
         </p>
       </div>
 
+      <label className="flex items-center gap-2.5 text-sm text-muted">
+        <input
+          checked={isDeliverySlip}
+          className="size-4 accent-accent"
+          disabled={pending}
+          onChange={(e) => setIsDeliverySlip(e.target.checked)}
+          type="checkbox"
+        />
+        <span>This file is a delivery slip / challan</span>
+      </label>
+
       {events.length > 0 && (
-        <div className="space-y-2">
-          <label
-            className="block text-sm font-medium text-foreground"
-            htmlFor="evidence-event"
-          >
-            Link to update (optional)
-          </label>
-          <select
-            className="min-h-11 w-full rounded-md border border-white/[0.1] bg-[#111b23] px-3 text-sm text-foreground outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
-            defaultValue=""
-            disabled={pending}
-            id="evidence-event"
-            name="event_id"
-          >
+        <div className="space-y-1.5">
+          <Label htmlFor="evidence-event">Link to update (optional)</Label>
+          <Select defaultValue="" disabled={pending} id="evidence-event" name="event_id">
             <option value="">No update link</option>
             {events.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.title}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 
       {error && (
         <p
           aria-live="polite"
-          className="rounded-md border border-danger/25 bg-danger/[0.07] p-3 text-sm text-danger"
+          className="animate-fade-in rounded-md border border-danger/30 bg-danger/[0.08] p-3 text-sm text-danger"
           role="alert"
         >
           {error}
@@ -132,19 +143,17 @@ export function EvidenceUploader({
       {message && (
         <p
           aria-live="polite"
-          className="rounded-md border border-accent/20 bg-accent/[0.07] p-3 text-sm text-accent"
+          className="animate-fade-in rounded-md border border-accent/25 bg-accent/[0.08] p-3 text-sm text-accent"
           role="status"
         >
           {message}
         </p>
       )}
-      <button
-        className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-4 text-sm font-semibold text-[#10231d] hover:bg-[#8de2c2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
-        disabled={pending}
-        type="submit"
-      >
+
+      <Button disabled={pending} type="submit">
+        <Upload aria-hidden="true" size={15} />
         {pending ? "Uploading…" : "Upload evidence"}
-      </button>
+      </Button>
     </form>
   );
 }

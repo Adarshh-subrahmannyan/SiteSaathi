@@ -1,8 +1,17 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { createSite, createSiteUpdate, changeUpdateStatus } from "@/app/sites/actions";
-import type { SiteActionState } from "@/app/sites/actions";
+import { useActionState, useEffect, useState } from "react";
+import {
+  changeUpdateStatus,
+  createSite,
+  createSiteUpdate,
+  type SiteActionState,
+} from "@/app/sites/actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import type { Organization, Site } from "@/lib/site-data";
 import type { SiteEventStatus } from "@/lib/supabase/database.types";
 
@@ -16,7 +25,7 @@ function ActionMessage({ state }: { state: SiteActionState }) {
   return (
     <p
       aria-live="polite"
-      className="rounded-md border border-danger/25 bg-danger/[0.07] p-3 text-sm leading-6 text-danger"
+      className="animate-fade-in rounded-md border border-danger/30 bg-danger/[0.08] p-3 text-sm leading-6 text-danger"
       role="alert"
     >
       {state.error}
@@ -32,32 +41,30 @@ function SubmitButton({
   label: string;
 }) {
   return (
-    <button
-      className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-4 text-sm font-semibold text-[#10231d] transition-colors hover:bg-[#8de2c2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
-      disabled={pending}
-      type="submit"
-    >
+    <Button disabled={pending} type="submit">
       {pending ? "Saving…" : label}
-    </button>
+    </Button>
   );
 }
 
-export function CreateSiteForm({ organizations }: { organizations: Organization[] }) {
+export function CreateSiteForm({
+  organizations,
+}: {
+  organizations: Organization[];
+}) {
   const [state, action, pending] = useActionState(createSite, emptyState);
   const [organizationId, setOrganizationId] = useState(
     organizations[0]?.id ?? "",
   );
-  const creatingOrganization = organizations.length === 0 || organizationId === "";
+  const creatingOrganization =
+    organizations.length === 0 || organizationId === "";
 
   return (
     <form action={action} className="space-y-5">
-      <div className="space-y-2">
-        <label className="block text-sm font-medium text-foreground" htmlFor="site-name">
-          Site name
-        </label>
-        <input
+      <div className="space-y-1.5">
+        <Label htmlFor="site-name">Site name</Label>
+        <Input
           autoComplete="organization-title"
-          className="min-h-11 w-full rounded-md border border-white/[0.1] bg-[#111b23] px-3 text-sm text-foreground outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
           id="site-name"
           maxLength={120}
           name="name"
@@ -66,15 +73,9 @@ export function CreateSiteForm({ organizations }: { organizations: Organization[
       </div>
 
       {organizations.length > 0 && (
-        <div className="space-y-2">
-          <label
-            className="block text-sm font-medium text-foreground"
-            htmlFor="organization-id"
-          >
-            Organization
-          </label>
-          <select
-            className="min-h-11 w-full rounded-md border border-white/[0.1] bg-[#111b23] px-3 text-sm text-foreground outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
+        <div className="space-y-1.5">
+          <Label htmlFor="organization-id">Organization</Label>
+          <Select
             id="organization-id"
             name="organization_id"
             onChange={(event) => setOrganizationId(event.target.value)}
@@ -86,21 +87,15 @@ export function CreateSiteForm({ organizations }: { organizations: Organization[
                 {organization.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
 
       {creatingOrganization && (
-        <div className="space-y-2">
-          <label
-            className="block text-sm font-medium text-foreground"
-            htmlFor="organization-name"
-          >
-            Organization name
-          </label>
-          <input
+        <div className="space-y-1.5">
+          <Label htmlFor="organization-name">Organization name</Label>
+          <Input
             autoComplete="organization"
-            className="min-h-11 w-full rounded-md border border-white/[0.1] bg-[#111b23] px-3 text-sm text-foreground outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
             id="organization-name"
             maxLength={120}
             name="organization_name"
@@ -124,12 +119,9 @@ export function CreateSiteUpdateForm({ site }: { site: Site }) {
   return (
     <form action={action} className="space-y-5">
       <input name="site_id" type="hidden" value={site.id} />
-      <div className="space-y-2">
-        <label className="block text-sm font-medium text-foreground" htmlFor="update-title">
-          Update title
-        </label>
-        <input
-          className="min-h-11 w-full rounded-md border border-white/[0.1] bg-[#111b23] px-3 text-sm text-foreground outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
+      <div className="space-y-1.5">
+        <Label htmlFor="update-title">Update title</Label>
+        <Input
           id="update-title"
           maxLength={160}
           name="title"
@@ -137,12 +129,10 @@ export function CreateSiteUpdateForm({ site }: { site: Site }) {
           required
         />
       </div>
-      <div className="space-y-2">
-        <label className="block text-sm font-medium text-foreground" htmlFor="occurred-on">
-          Work date
-        </label>
-        <input
-          className="min-h-11 rounded-md border border-white/[0.1] bg-[#111b23] px-3 text-sm text-foreground outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
+      <div className="space-y-1.5">
+        <Label htmlFor="occurred-on">Work date</Label>
+        <Input
+          className="w-auto min-w-44"
           defaultValue={new Date().toISOString().slice(0, 10)}
           id="occurred-on"
           name="occurred_on"
@@ -150,12 +140,10 @@ export function CreateSiteUpdateForm({ site }: { site: Site }) {
           type="date"
         />
       </div>
-      <div className="space-y-2">
-        <label className="block text-sm font-medium text-foreground" htmlFor="update-details">
-          What happened?
-        </label>
-        <textarea
-          className="min-h-36 w-full resize-y rounded-md border border-white/[0.1] bg-[#111b23] px-3 py-2.5 text-sm leading-6 text-foreground outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
+      <div className="space-y-1.5">
+        <Label htmlFor="update-details">What happened?</Label>
+        <Textarea
+          className="min-h-36"
           id="update-details"
           maxLength={5000}
           name="details"
@@ -165,7 +153,8 @@ export function CreateSiteUpdateForm({ site }: { site: Site }) {
         />
       </div>
       <p className="text-xs leading-5 text-muted">
-        New manual updates are saved as reported. A site manager can review the status later.
+        New manual updates are saved as reported. A site manager can review the
+        status later.
       </p>
       <ActionMessage state={state} />
       <SubmitButton label="Save update" pending={pending} />
@@ -177,25 +166,36 @@ export function UpdateStatusForm({
   eventId,
   siteId,
   status,
+  onStatusChanged,
 }: {
   eventId: string;
   siteId: string;
   status: SiteEventStatus;
+  onStatusChanged?: (nextStatus: SiteEventStatus, updatedAt: number) => void;
 }) {
   const [state, action, pending] = useActionState(
     changeUpdateStatus,
     emptyState,
   );
 
+  useEffect(() => {
+    if (state.updatedStatus && state.updatedAt && onStatusChanged) {
+      onStatusChanged(state.updatedStatus, state.updatedAt);
+    }
+  }, [state.updatedStatus, state.updatedAt, onStatusChanged]);
+
   return (
-    <form action={action} className="mt-4 grid gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
+    <form
+      action={action}
+      className="mt-4 grid gap-2 border-t border-white/[0.06] pt-3 sm:grid-cols-[160px_1fr_auto]"
+    >
       <input name="event_id" type="hidden" value={eventId} />
       <input name="site_id" type="hidden" value={siteId} />
       <label className="sr-only" htmlFor={`status-${eventId}`}>
         Review status
       </label>
-      <select
-        className="min-h-10 rounded-md border border-white/[0.1] bg-[#111b23] px-2 text-sm text-foreground outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
+      <Select
+        className="min-h-10"
         defaultValue={status}
         id={`status-${eventId}`}
         name="status"
@@ -204,24 +204,25 @@ export function UpdateStatusForm({
         <option value="documented">Documented</option>
         <option value="confirmed">Confirmed</option>
         <option value="disputed">Disputed</option>
-      </select>
+      </Select>
       <label className="sr-only" htmlFor={`note-${eventId}`}>
         Review note (required when disputing)
       </label>
-      <input
-        className="min-h-10 rounded-md border border-white/[0.1] bg-[#111b23] px-2 text-sm text-foreground outline-none placeholder:text-muted/70 focus:border-accent/70 focus:ring-2 focus:ring-accent/20"
+      <Input
+        className="min-h-10"
         id={`note-${eventId}`}
         maxLength={1000}
         name="note"
         placeholder="Review note; required if disputed"
       />
-      <button
-        className="min-h-10 rounded-md border border-white/[0.1] px-3 text-sm font-medium text-foreground hover:bg-white/[0.05] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+      <Button
+        className="min-h-10"
         disabled={pending}
         type="submit"
+        variant="secondary"
       >
         {pending ? "Saving…" : "Update status"}
-      </button>
+      </Button>
       <div className="sm:col-span-3">
         <ActionMessage state={state} />
       </div>

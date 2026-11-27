@@ -3,8 +3,12 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, MessageCircleQuestion, Mic, Plus } from "lucide-react";
 import { EvidenceLibrary } from "@/components/evidence-library";
 import { EvidenceUploader } from "@/components/evidence-uploader";
-import { SiteTimeline } from "@/components/site-timeline";
+import { SiteInvitePanel } from "@/components/site-invite-panel";
 import { SiteShell } from "@/components/site-shell";
+import { SiteTimeline } from "@/components/site-timeline";
+import { StatusBadge } from "@/components/status-badge";
+import { Badge } from "@/components/ui/badge";
+import { formatEventTypeLabel } from "@/lib/evidence-meta";
 import {
   canManageSite,
   getAccessibleSites,
@@ -12,33 +16,43 @@ import {
   getPendingVoiceCandidates,
   getSite,
   getSiteEvidence,
+  getSiteInvites,
   getTimelineEvents,
 } from "@/lib/site-data";
 
 export default async function SitePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ siteId: string }>;
+  searchParams: Promise<{ reviewed?: string; event?: string }>;
 }) {
-  const { siteId } = await params;
+  const [{ siteId }, { event: highlightedEventId }] = await Promise.all([
+    params,
+    searchParams,
+  ]);
   const [site, sites, events, user, canManage, evidence, candidates] =
     await Promise.all([
-    getSite(siteId),
-    getAccessibleSites(),
-    getTimelineEvents(siteId),
-    getCurrentUser(),
-    canManageSite(siteId),
-    getSiteEvidence(siteId),
-    getPendingVoiceCandidates(siteId),
-  ]);
+      getSite(siteId),
+      getAccessibleSites(),
+      getTimelineEvents(siteId),
+      getCurrentUser(),
+      canManageSite(siteId),
+      getSiteEvidence(siteId),
+      getPendingVoiceCandidates(siteId),
+    ]);
 
   if (!site) {
     notFound();
   }
 
+  const inviteData = canManage
+    ? await getSiteInvites(site.id)
+    : { supported: false, invites: [] };
+
   return (
     <SiteShell
-      activeHref={null}
+      activeHref="/timeline"
       activeSiteId={site.id}
       authEnabled
       sites={sites}
@@ -49,8 +63,9 @@ export default async function SitePage({
           href="/"
         >
           <ArrowLeft aria-hidden="true" size={16} />
-          All sites
+          Home overview
         </Link>
+
         <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
@@ -60,7 +75,7 @@ export default async function SitePage({
               {site.name}
             </h1>
             <p className="mt-2 text-sm text-muted">
-              Created {new Date(site.created_at).toLocaleString()}
+              Created {new Date(site.created_at).toLocaleDateString()}
               {" · "}Creator{" "}
               {site.created_by === user.id ? "you" : "organization member"}
             </p>
@@ -75,35 +90,43 @@ export default async function SitePage({
             </Link>
             <Link
               className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md border border-white/[0.1] px-4 text-sm font-semibold text-foreground hover:bg-white/[0.05]"
-              href={`/sites/${site.id}/voice`}
-            >
-              <Mic aria-hidden="true" size={16} />
-              Record voice update
-            </Link>
-            <Link
-              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-[#10231d] transition-colors hover:bg-[#8de2c2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               href={`/sites/${site.id}/updates/new`}
             >
               <Plus aria-hidden="true" size={16} />
               Add daily update
             </Link>
+            <Link
+              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-[#10231d] transition-colors hover:bg-[#8de2c2] motion-safe:active:scale-[0.97]"
+              href={`/sites/${site.id}/voice`}
+            >
+              <Mic aria-hidden="true" size={16} />
+              Record site update
+            </Link>
           </div>
         </header>
 
         {candidates.length > 0 && (
-          <section className="rounded-lg border border-warning/20 bg-warning/[0.05] p-5">
-            <h2 className="text-sm font-semibold text-warning">
-              Voice updates awaiting review
-            </h2>
-            <ul className="mt-3 space-y-2">
+          <section className="space-y-3 rounded-lg border border-warning/25 bg-warning/[0.05] p-5">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-warning">
+                Voice updates awaiting review ({candidates.length})
+              </h2>
+              <StatusBadge status="pending_review" />
+            </div>
+            <ul className="space-y-2">
               {candidates.map((candidate) => (
                 <li key={candidate.id}>
                   <Link
-                    className="text-sm font-medium text-foreground underline-offset-4 hover:text-accent hover:underline"
+                    className="inline-flex flex-wrap items-center gap-2 text-sm font-medium text-foreground underline-offset-4 hover:text-accent hover:underline"
                     href={`/sites/${site.id}/voice/${candidate.id}`}
                   >
-                    {candidate.event_type.replaceAll("_", " ")} ·{" "}
-                    {new Date(candidate.created_at).toLocaleString()}
+                    <Badge variant="outline">
+                      {formatEventTypeLabel(candidate.event_type)}
+                    </Badge>
+                    <span>
+                      Review transcript ·{" "}
+                      {new Date(candidate.created_at).toLocaleString()}
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -118,7 +141,8 @@ export default async function SitePage({
                 Site updates
               </h2>
               <p className="mt-1 text-sm text-muted">
-                New entries start as reported; status changes are kept in the history.
+                New entries start as reported; status changes are preserved in
+                history.
               </p>
             </div>
             <span className="text-xs text-muted">
@@ -129,32 +153,41 @@ export default async function SitePage({
             canManage={canManage}
             currentUserId={user.id}
             events={events}
+            highlightedEventId={highlightedEventId}
           />
         </section>
 
-        <section className="grid gap-4 xl:grid-cols-2">
+        <section className="grid gap-4 xl:grid-cols-2" id="evidence">
           <div className="space-y-4 rounded-lg border border-white/[0.07] bg-surface p-5 sm:p-6">
             <div>
               <h2 className="text-base font-semibold text-foreground">
                 Add evidence
               </h2>
               <p className="mt-1 text-sm leading-6 text-muted">
-                Upload a site photo or document and optionally link it to an
-                update.
+                Upload a site photo, delivery slip, or PDF and optionally link
+                it to an update.
               </p>
             </div>
             <EvidenceUploader events={events} siteId={site.id} />
           </div>
           <div className="space-y-4 rounded-lg border border-white/[0.07] bg-surface p-5 sm:p-6">
-            <div>
-              <h2 className="text-base font-semibold text-foreground">
-                Private evidence library
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                Up to 50 most recent files for this site.
-              </p>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-foreground">
+                  Site evidence library
+                </h2>
+                <p className="mt-1 text-sm text-muted">
+                  Recent photos, recordings, and slips for this site.
+                </p>
+              </div>
+              <Link
+                className="text-xs font-semibold text-accent hover:underline"
+                href={`/evidence?siteId=${site.id}`}
+              >
+                Full view &rarr;
+              </Link>
             </div>
-            <EvidenceLibrary evidence={evidence} />
+            <EvidenceLibrary compact evidence={evidence} />
           </div>
         </section>
       </div>

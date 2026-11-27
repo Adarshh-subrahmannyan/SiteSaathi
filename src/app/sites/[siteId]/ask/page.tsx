@@ -29,7 +29,7 @@ export default async function SiteAskPage({
 
   return (
     <SiteShell
-      activeHref={null}
+      activeHref="/ask"
       activeSiteId={site.id}
       authEnabled
       sites={sites}

@@ -1,11 +1,11 @@
-import { AuthPage } from "@/components/auth-page";
+import { AuthShell } from "@/components/auth-page";
+import { SignupWizard } from "@/components/signup-wizard";
 import { getSupabasePublicConfig } from "@/lib/env";
 
 export default function SignupPage() {
   return (
-    <AuthPage
-      configured={getSupabasePublicConfig() !== null}
-      mode="signup"
-    />
+    <AuthShell maxWidthClass="max-w-[460px]">
+      <SignupWizard configured={getSupabasePublicConfig() !== null} />
+    </AuthShell>
   );
 }

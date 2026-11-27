@@ -251,6 +251,27 @@ export type Database = {
         },
         Record<string, never>
       >;
+      site_invites: Table<
+        {
+          id: string;
+          site_id: string;
+          code: string;
+          role: "site_supervisor" | "member";
+          created_by: string;
+          expires_at: string;
+          created_at: string;
+        },
+        {
+          id?: string;
+          site_id: string;
+          code: string;
+          role?: "site_supervisor" | "member";
+          created_by: string;
+          expires_at?: string;
+          created_at?: string;
+        },
+        Record<string, never>
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -318,6 +339,22 @@ export type Database = {
           result_limit?: number | null;
         };
         Returns: Database["public"]["Tables"]["site_events"]["Row"][];
+      };
+      accept_site_invite: {
+        Args: {
+          invite_code: string;
+        };
+        Returns: string;
+      };
+      get_site_member_profiles: {
+        Args: {
+          target_site_id: string;
+        };
+        Returns: Array<{
+          user_id: string;
+          full_name: string | null;
+          role: string;
+        }>;
       };
     };
     Enums: Record<string, never>;
