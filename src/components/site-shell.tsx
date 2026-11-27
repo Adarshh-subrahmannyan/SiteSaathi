@@ -13,22 +13,30 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/auth/actions";
+import type { Site } from "@/lib/site-data";
 
 type NavigationItem = {
   label: string;
   icon: LucideIcon;
   href?: string;
-  active?: boolean;
 };
 
 const navigationItems: NavigationItem[] = [
-  { label: "Home", icon: House, href: "/", active: true },
-  { label: "Timeline", icon: CalendarDays },
+  { label: "Home", icon: House, href: "/" },
+  { label: "Timeline", icon: CalendarDays, href: "/timeline" },
   { label: "Ask your site", icon: MessageCircleQuestion },
   { label: "Evidence", icon: FileImage },
 ];
 
-function SitePicker({ compact = false }: { compact?: boolean }) {
+function SitePicker({
+  compact = false,
+  sites,
+  activeSiteId,
+}: {
+  compact?: boolean;
+  sites: Site[];
+  activeSiteId?: string;
+}) {
   return (
     <details className={`site-picker group relative ${compact ? "w-auto" : ""}`}>
       <summary
@@ -45,7 +53,8 @@ function SitePicker({ compact = false }: { compact?: boolean }) {
                 Current site
               </span>
               <span className="block truncate text-sm font-medium text-foreground">
-                No site selected
+                {sites.find((site) => site.id === activeSiteId)?.name ??
+                  "All sites"}
               </span>
             </span>
             <ChevronDown
@@ -59,16 +68,44 @@ function SitePicker({ compact = false }: { compact?: boolean }) {
       <div
         className={`absolute ${compact ? "right-0" : "left-0"} top-[calc(100%+8px)] z-30 w-64 rounded-md border border-white/[0.1] bg-elevated p-3 shadow-xl shadow-black/20`}
       >
-        <p className="text-sm font-medium text-foreground">No sites yet</p>
-        <p className="mt-1 text-xs leading-5 text-muted">
-          Site access will be available after authentication is set up.
+        <p className="px-2 pb-2 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted/80">
+          Your sites
         </p>
+        <div className="max-h-64 space-y-1 overflow-y-auto">
+          {sites.length === 0 ? (
+            <p className="px-2 py-1 text-xs leading-5 text-muted">
+              No sites yet. Create one to start a site record.
+            </p>
+          ) : (
+            sites.map((site) => (
+              <Link
+                className={`block truncate rounded px-2 py-2 text-sm transition-colors hover:bg-white/[0.05] ${site.id === activeSiteId ? "font-semibold text-accent" : "text-foreground"}`}
+                href={`/sites/${site.id}`}
+                key={site.id}
+              >
+                {site.name}
+              </Link>
+            ))
+          )}
+        </div>
+        <Link
+          className="mt-2 block rounded border-t border-white/[0.07] px-2 pt-3 text-sm font-medium text-accent hover:underline"
+          href="/sites/new"
+        >
+          Create a site
+        </Link>
       </div>
     </details>
   );
 }
 
-function Navigation({ mobile = false }: { mobile?: boolean }) {
+function Navigation({
+  mobile = false,
+  activeHref,
+}: {
+  mobile?: boolean;
+  activeHref?: string | null;
+}) {
   const items = mobile
     ? [
         ...navigationItems.slice(0, 2),
@@ -86,15 +123,18 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
             : "space-y-1"
         }
       >
-        {items.map(({ label, icon: Icon, href, active }) => (
+        {items.map(({ label, icon: Icon, href }) => {
+          const active = href === activeHref;
+
+          return (
           <li className="min-w-0" key={label}>
             {href ? (
               <Link
                 aria-current={active ? "page" : undefined}
                 className={
                   mobile
-                    ? "flex min-h-14 flex-col items-center justify-center gap-1 rounded-md bg-accent/[0.1] px-1 text-[10px] font-semibold text-accent"
-                    : "flex min-h-11 items-center gap-3 rounded-md bg-accent/[0.1] px-3 text-sm font-semibold text-accent"
+                    ? `flex min-h-14 flex-col items-center justify-center gap-1 rounded-md px-1 text-[10px] font-semibold ${active ? "bg-accent/[0.1] text-accent" : "text-muted hover:bg-white/[0.04] hover:text-foreground"}`
+                    : `flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-semibold ${active ? "bg-accent/[0.1] text-accent" : "text-muted hover:bg-white/[0.04] hover:text-foreground"}`
                 }
                 href={href}
               >
@@ -118,7 +158,8 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
               </button>
             )}
           </li>
-        ))}
+          );
+        })}
       </ul>
     </nav>
   );
@@ -127,9 +168,15 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
 export function SiteShell({
   children,
   authEnabled = false,
+  sites = [],
+  activeSiteId,
+  activeHref = "/",
 }: {
   children: ReactNode;
   authEnabled?: boolean;
+  sites?: Site[];
+  activeSiteId?: string;
+  activeHref?: string | null;
 }) {
   return (
     <div className="min-h-dvh bg-background text-foreground md:flex">
@@ -158,30 +205,30 @@ export function SiteShell({
         </Link>
 
         <div className="mt-8">
-          <SitePicker />
+          <SitePicker activeSiteId={activeSiteId} sites={sites} />
         </div>
 
         <div className="mt-8">
           <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted/80">
             Workspace
           </p>
-          <Navigation />
+          <Navigation activeHref={activeHref} />
         </div>
 
         <button
-          className="mt-6 flex min-h-11 items-center justify-center gap-2 rounded-md bg-accent px-3 text-sm font-semibold text-[#10231d] opacity-55"
+          className="mt-6 flex min-h-11 items-center justify-center gap-2 rounded-md border border-white/[0.07] px-3 text-sm font-semibold text-muted opacity-60"
           disabled
-          title="Recording becomes available after sign-in and site setup."
+          title="Voice capture will be available in a later phase."
           type="button"
         >
           <Mic aria-hidden="true" size={16} />
-          Record site update
+          Voice capture (later)
         </button>
 
         <div className="mt-auto rounded-md border border-white/[0.07] bg-surface p-3">
           <p className="text-xs font-medium text-foreground">Site access</p>
           <p className="mt-1 text-xs leading-5 text-muted">
-            Site creation and daily updates are next.
+            Site updates are saved with their author and review status.
           </p>
           {authEnabled && (
             <form action={signOut} className="mt-3 border-t border-white/[0.07] pt-3">
@@ -217,7 +264,11 @@ export function SiteShell({
             </span>
           </Link>
           <div className="flex items-center gap-2">
-            <SitePicker compact />
+            <SitePicker
+              activeSiteId={activeSiteId}
+              compact
+              sites={sites}
+            />
             {authEnabled && (
               <form action={signOut}>
                 <button
@@ -241,7 +292,7 @@ export function SiteShell({
         </main>
 
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-white/[0.08] bg-[#121c24]/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 backdrop-blur md:hidden">
-          <Navigation mobile />
+          <Navigation activeHref={activeHref} mobile />
         </div>
       </div>
     </div>

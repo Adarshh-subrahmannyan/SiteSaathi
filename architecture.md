@@ -67,15 +67,19 @@ never required for normal user authentication or site-scoped queries.
 10. Confirmed records retain links to the transcript and original
     evidence.
 
-Verify the selected Gemini model's current audio input and transcription
-capabilities. Test Malayalam, Hindi, English, and code-switched site
-recordings before claiming reliable support.
+The server validates Gemini's structured output before it stores a candidate.
+The current model/API has not been exercised with the live project key. Test
+Malayalam, Hindi, English, and code-switched site recordings before claiming
+reliable support.
 
 ## Evidence flow
 
-Files are uploaded to private Storage. Metadata records uploader, site,
-timestamp, file type, storage path, and linked event. A photo does not
-automatically prove an exact quantity or completion status.
+Files are uploaded to the private `site-evidence` Storage bucket. Metadata
+records uploader, site, timestamp, file type, storage path, and linked event.
+Authenticated routes authorize previews and downloads through site membership.
+Voice candidates retain the original audio, source transcript, extracted
+fields, uncertainties, and review provenance. A photo does not automatically
+prove an exact quantity or completion status.
 
 ## Ask Your Site flow
 
@@ -100,7 +104,8 @@ as if they were site facts.
   `site_events`            Structured updates and facts
   `transcripts`            Transcript and extraction metadata
   `evidence`               File metadata and storage paths
-  `event_evidence`         Event/evidence links
+  `evidence`               Private file metadata and event links
+  `voice_candidates`       Unconfirmed AI extraction and human review history
   `event_status_history`   Confirmation/dispute history
 
 Suggested statuses: `reported`, `documented`, `confirmed`, `disputed`.
@@ -111,6 +116,9 @@ These statuses are distinct; a documented record can still be disputed.
 - Contractors and organization admins can view the organization's sites.
 - Site supervisors and members can access only sites where they have a
   `site_members` row.
+- Authenticated site members can create reported site events in sites they
+  can access. Site managers can change event status through a server-side
+  function that writes an append-only status history entry.
 - Contractors/admins and assigned site supervisors can manage membership for
   their authorized sites.
 - Users can read and update only their own profile.

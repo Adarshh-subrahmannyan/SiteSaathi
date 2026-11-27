@@ -43,29 +43,31 @@ records.
 
 ## Phase 3 --- Evidence library
 
--   [ ] Private Storage bucket.
--   [ ] Authenticated photo/document upload.
--   [ ] Evidence metadata.
--   [ ] Link evidence to site events.
--   [ ] Preview and authorized download.
--   [ ] File type and size limits.
+-   [x] Private Storage bucket.
+-   [x] Authenticated photo/document upload.
+-   [x] Evidence metadata.
+-   [x] Link evidence to site events.
+-   [x] Preview and authorized download.
+-   [x] File signature and size limits.
+-   [x] Site-scoped RLS policies and pgTAP coverage.
 
-**Exit:** authorized members can access linked evidence; unauthorized
-users cannot.
+**Implementation complete. Exit verification remains pending:** apply the
+migration to the authorized project and run the isolation tests plus a live
+upload/preview check.
 
 ## Phase 4 --- Voice and Gemini
 
--   [ ] Microphone capture and permission handling.
--   [ ] Protected audio upload endpoint.
--   [ ] Verify current Gemini audio/transcription API capabilities.
+-   [x] Microphone capture and permission handling.
+-   [x] Protected audio upload endpoint.
+-   [x] Review current Gemini audio/transcription API shape and structured output.
 -   [ ] Test Malayalam, Hindi, English, and mixed-language samples.
--   [ ] Extract structured site events.
--   [ ] Validate model output server-side.
--   [ ] Build transcript review/edit UI.
--   [ ] Save as unconfirmed until human confirmation.
+-   [x] Extract structured site events as unconfirmed candidates.
+-   [x] Validate model output and reviewed fields server-side.
+-   [x] Build transcript review/edit UI with source provenance.
+-   [x] Save as unconfirmed until a human makes an explicit decision.
 
-**Exit:** a real recording is processed, reviewed, corrected, and saved
-with source provenance.
+**Implementation complete. Exit verification remains pending:** a real recording
+and production migration have not been tested in the live Supabase/Gemini setup.
 
 ## Phase 5 --- Ask Your Site
 

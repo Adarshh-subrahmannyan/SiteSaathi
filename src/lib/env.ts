@@ -65,11 +65,16 @@ export function validateEnvironment(
 ): void {
   const supabaseConfig = getSupabasePublicConfig(source);
   const secretKey = source.SUPABASE_SECRET_KEY?.trim();
+  const geminiKey = source.GEMINI_API_KEY?.trim();
 
   if (secretKey && !supabaseConfig) {
     throw new Error(
       `${publicSupabaseUrl} is required when SUPABASE_SECRET_KEY is configured.`,
     );
+  }
+
+  if (geminiKey && geminiKey.length < 20) {
+    throw new Error("GEMINI_API_KEY does not appear to be a valid API key.");
   }
 
   const appUrl = source.APP_URL?.trim();
