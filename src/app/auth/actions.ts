@@ -54,6 +54,63 @@ function networkFailureState(error: unknown): AuthActionState {
   throw error;
 }
 
+function logAuthFailure(
+  operation: "sign-in" | "sign-up" | "google-sign-in",
+  error: { code?: string; status?: number },
+): void {
+  console.error(`Supabase ${operation} request failed`, {
+    code: error.code ?? "unknown",
+    status: error.status ?? "unknown",
+  });
+}
+
+function displayAuthErrorCode(code?: string): string {
+  return code && /^[a-z0-9_]+$/i.test(code) ? code : "unknown";
+}
+
+function signInErrorMessage(code?: string): string {
+  switch (code) {
+    case "email_not_confirmed":
+      return "Confirm your email using the link we sent before signing in.";
+    case "user_banned":
+      return "This account is currently disabled. Contact your site administrator.";
+    case "over_request_rate_limit":
+      return "There have been too many sign-in attempts. Wait a few minutes and try again.";
+    case "email_provider_disabled":
+      return "Email sign-in is disabled for this project. Contact the site administrator.";
+    case "invalid_credentials":
+    case "user_not_found":
+    case undefined:
+      return "Email or password is incorrect. If you just signed up, check your inbox (and spam folder) to confirm your account before signing in.";
+    default:
+      return `Supabase rejected sign-in (error code: ${displayAuthErrorCode(code)}). Try resetting your password or contact the site administrator.`;
+  }
+}
+
+function signUpErrorMessage(code?: string): string {
+  switch (code) {
+    case "email_exists":
+    case "user_already_exists":
+      return "An account with this email already exists. Sign in or reset your password.";
+    case "email_address_invalid":
+      return "That email address is not valid. Check it and try again.";
+    case "weak_password":
+      return "This password does not meet the project's password policy. Choose a stronger password and try again.";
+    case "signup_disabled":
+    case "email_provider_disabled":
+      return "Email sign-up is disabled for this project. Enable email authentication in Supabase Auth settings.";
+    case "email_address_not_authorized":
+      return "This project only allows sign-up from approved email addresses. Contact the site administrator.";
+    case "over_email_send_rate_limit":
+    case "over_request_rate_limit":
+      return "Too many sign-up attempts were made. Wait a few minutes and try again.";
+    case "redirect_to_not_allowed":
+      return "The sign-up callback URL is not allowed. Add this app's callback URL to the Supabase Auth redirect URL allow list.";
+    default:
+      return `Supabase rejected sign-up (error code: ${displayAuthErrorCode(code)}). Check the email and password, then review the Supabase Auth logs.`;
+  }
+}
+
 export async function signIn(
   _previousState: AuthActionState,
   formData: FormData,
@@ -76,10 +133,8 @@ export async function signIn(
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
     if (error) {
-      return {
-        error:
-          "Email or password is incorrect. If you just signed up, check your inbox (and spam folder) to confirm your account before signing in.",
-      };
+      logAuthFailure("sign-in", error);
+      return { error: signInErrorMessage(error.code) };
     }
 
     redirect("/");
@@ -145,9 +200,8 @@ export async function signUp(
     });
 
     if (error) {
-      return {
-        error: "Unable to complete sign-up. Check the email and password requirements.",
-      };
+      logAuthFailure("sign-up", error);
+      return { error: signUpErrorMessage(error.code) };
     }
 
     if (data.session && data.user) {
