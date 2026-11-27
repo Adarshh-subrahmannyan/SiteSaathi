@@ -59,13 +59,23 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
+  let user = null;
 
-  if (error) {
-    throw new Error(`Unable to verify the Supabase session: ${error.message}`);
+  try {
+    const {
+      data: { user: dataUser },
+      error,
+    } = await supabase.auth.getUser();
+
+    user = dataUser ?? null;
+
+    if (error) {
+      throw new Error(`Unable to verify the Supabase session: ${error.message}`);
+    }
+  } catch {
+    // No valid session: treat as unauthenticated. The redirect logic below
+    // handles sending unauthenticated visitors to the login page.
+    user = null;
   }
 
   const pathname = request.nextUrl.pathname;
