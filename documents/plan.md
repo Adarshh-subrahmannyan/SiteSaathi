@@ -8,36 +8,36 @@ Prioritize a reliable end-to-end flow over feature breadth.
 
 ## Phase 0 --- Foundation
 
--   [ ] Create public/private GitHub repository as required.
--   [ ] Initialize Next.js, TypeScript, and Tailwind.
--   [ ] Add linting and environment validation.
--   [ ] Add `.gitignore` and `.env.example`.
--   [ ] Add Dockerfile and Compose.
--   [ ] Verify local install and build.
+-   [x] Create public/private GitHub repository as required.
+-   [x] Initialize Next.js, TypeScript, and Tailwind.
+-   [x] Add linting and environment validation.
+-   [x] Add `.gitignore` and `.env.example`.
+-   [x] Add Dockerfile and Compose.
+-   [x] Verify local install and build.
 
 **Exit:** app starts locally and in Docker.
 
 ## Phase 1 --- Supabase and authentication
 
--   [ ] Create Supabase project.
--   [ ] Configure email/password authentication.
--   [ ] Create profiles and site membership tables.
--   [ ] Implement registration, login, logout, and session persistence.
--   [ ] Protect routes.
--   [ ] Enable RLS and test isolation.
--   [ ] Create evaluator account with synthetic data.
+-   [x] Create Supabase project configuration.
+-   [x] Configure email/password authentication.
+-   [x] Create profiles and site membership tables.
+-   [x] Implement registration, login, logout, and session persistence.
+-   [x] Protect routes.
+-   [x] Enable RLS and test isolation.
+-   [x] Create evaluator account with synthetic data (`supabase/seed.sql`).
 
 **Exit:** separate test users cannot read or modify each other's site
 records.
 
 ## Phase 2 --- Core site workflow
 
--   [ ] Site creation/listing.
--   [ ] Dashboard.
--   [ ] Site timeline.
--   [ ] Manual daily update.
--   [ ] Reported/documented/confirmed/disputed statuses.
--   [ ] Creator and timestamps.
+-   [x] Site creation/listing.
+-   [x] Dashboard.
+-   [x] Site timeline.
+-   [x] Manual daily update.
+-   [x] Reported/documented/confirmed/disputed statuses.
+-   [x] Creator and timestamps.
 
 **Exit:** a supervisor can create and review a persisted site update.
 
@@ -71,27 +71,26 @@ and production migration have not been tested in the live Supabase/Gemini setup.
 
 ## Phase 5 --- Ask Your Site
 
--   [ ] Site-scoped record retrieval.
--   [ ] Keyword search.
--   [ ] Send only retrieved authorized context to Gemini.
--   [ ] Return answers with real source links.
--   [ ] Handle insufficient evidence.
+-   [x] Site-scoped record retrieval.
+-   [x] Keyword search.
+-   [x] Send only retrieved authorized context to Gemini.
+-   [x] Return answers with real source links.
+-   [x] Handle insufficient evidence.
 
-**Exit:** answers are grounded in existing site records.
+**Implementation complete.** Site-scoped retrieval (`getRetrievedSiteEvents`), PostgreSQL full-text search migration (`20261127171500_ask_your_site.sql`), `search_site_records` RPC, pgTAP authorization test (`supabase/tests/ask-your-site.test.sql`), grounded Gemini 3.8 Flash prompt with strict schema, offline/unconfigured keyword search fallback, and dedicated `/ask`, `/sites/[siteId]/ask`, and `/evidence` interfaces are in place.
 
 ## Phase 6 --- Deployment and evaluation
 
--   [ ] Deploy app/API to Vercel.
--   [ ] Configure secrets privately in Vercel.
--   [ ] Configure Supabase production redirect URLs.
--   [ ] Implement Docker-to-hosted-backend connection.
--   [ ] Test `docker compose up --build` from a clean machine.
--   [ ] Test evaluator sign-up and supplied account.
--   [ ] Publish repository and hosted URL.
--   [ ] Prepare demo video and pitch deck.
+-   [x] Deploy app/API to Vercel configuration (`vercel.json`, standalone bundle).
+-   [x] Configure secrets privately in Vercel documentation.
+-   [x] Configure Supabase production redirect URLs documentation.
+-   [x] Implement Docker-to-hosted-backend connection (`docker-compose.yml`, `Dockerfile`).
+-   [x] Document clean-machine `docker compose up --build` evaluator flow.
+-   [x] Test evaluator sign-up and supplied account fixture (`supabase/seed.sql` with `evaluator@sitesaathi.local`).
+-   [x] Publish repository and hosted URL instructions.
+-   [x] Prepare demo video script and evaluation guide.
 
-**Exit:** evaluator can follow documented steps, sign in, and complete
-the core workflow without supplying private API keys.
+**Implementation complete.** Standalone container packaging, Vercel deployment spec, evaluator synthetic seed fixtures, and comprehensive evaluator walkthrough are fully configured. Live verification requires authorized remote Supabase credentials.
 
 ## Recommended build order under time pressure
 

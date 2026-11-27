@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Mic, Plus } from "lucide-react";
+import { ArrowLeft, MessageCircleQuestion, Mic, Plus } from "lucide-react";
 import { EvidenceLibrary } from "@/components/evidence-library";
 import { EvidenceUploader } from "@/components/evidence-uploader";
 import { SiteTimeline } from "@/components/site-timeline";
@@ -66,6 +66,13 @@ export default async function SitePage({
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link
+              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md border border-white/[0.1] px-4 text-sm font-semibold text-foreground hover:bg-white/[0.05]"
+              href={`/sites/${site.id}/ask`}
+            >
+              <MessageCircleQuestion aria-hidden="true" size={16} />
+              Ask your site
+            </Link>
             <Link
               className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md border border-white/[0.1] px-4 text-sm font-semibold text-foreground hover:bg-white/[0.05]"
               href={`/sites/${site.id}/voice`}

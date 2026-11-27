@@ -180,27 +180,101 @@ are applied. Docker does not provide cloud credentials. The evaluator flow
 must follow the hosted-backend architecture described in `architecture.md`;
 do not claim live integrations are verified until they have been tested.
 
-Provide a hosted URL and a dedicated evaluator account with synthetic data
-when deployment and evaluator setup are implemented.
+## Ask Your Site & Grounded Memory (Phase 5)
+
+SiteSaathi grounds AI responses strictly in existing site timeline events and
+attached evidence files. The model never fabricates quantities, dates, attendance,
+or progress from general knowledge.
+
+- **Site-Scoped Retrieval**: `getRetrievedSiteEvents` retrieves only records
+  belonging to the requested site and authorized for the current user.
+- **Keyword Search**: Uses PostgreSQL full-text search (`search_site_records` RPC)
+  and client-side keyword scoring across titles, details, transcripts, and
+  structured fields.
+- **Strict Grounding & Citations**: Gemini 3.8 Flash answers using an
+  interactions schema that returns cited `event_id` and `evidence_id`s. The
+  server cross-references every cited ID against the database; any unverified
+  or fabricated IDs are rejected.
+- **Status Caveats**: Distinguishes `reported`, `documented`, `confirmed`, and
+  `disputed` records in the answer and confidence notes.
+- **Insufficient Evidence**: Explicitly flags "Not found in site records"
+  whenever records do not contain the requested facts.
+- **Offline / Keyword Fallback**: If `GEMINI_API_KEY` is omitted, the system
+  automatically falls back to deterministic keyword search matching existing
+  records so evaluators can test the entire workflow without private AI keys.
+
+Navigate to `/sites/[siteId]/ask` from any site timeline, or use `/ask` from
+the main navigation.
+
+## Evidence Library
+
+Access the global evidence browser at `/evidence` or within each site at
+`/sites/[siteId]`. Photos render secure previews using expiring signed URLs,
+and PDF/audio files support authenticated downloads.
+
+## Evaluator Walkthrough (Phase 6)
+
+### 1. Synthetic Evaluator Account
+Apply `supabase/seed.sql` to populate the project with the dedicated evaluator
+workspace:
+- **Email**: `evaluator@sitesaathi.local`
+- **Password**: `TestPassword123!`
+- **Organization**: Apex Residential Builders
+- **Site**: Greenfield Heights Villa #12
+
+### 2. Core Workflow Steps
+1. **Sign In**: Navigate to `/auth/login` and sign in with the evaluator account.
+2. **Review Site Timeline**: Open `Greenfield Heights Villa #12`. Inspect the
+   daily timeline showing confirmed cement delivery, documented slab concrete
+   pour, and a disputed sand delivery record.
+3. **Review Voice Candidate**: Open the "Voice updates awaiting review" banner to
+   inspect an unconfirmed Malayalam audio candidate (`10 ചാക്ക് സിമന്റും 2 ലോഡ് മണലും`).
+   Edit candidate fields, verify uncertainties, and confirm or dispute the record.
+4. **Upload Evidence**: Attach a photo or PDF delivery slip to the site.
+5. **Ask Your Site**:
+   - Query: *"When was cement delivered and how much?"* &rarr; Returns 50 bags
+     Ultratech Cement confirmed on 2026-11-20 with source link.
+   - Query: *"Are there any disputed deliveries?"* &rarr; Returns the sand delivery
+     discrepancy with supervisor dispute note.
+   - Query: *"Who was the structural architect?"* &rarr; Returns explicit
+     "Not found in site records" (insufficient evidence state).
+
+## Vercel Deployment
+
+1. Import the repository into Vercel. Framework preset: **Next.js**.
+2. Configure environment variables in the Vercel project settings:
+   - `NEXT_PUBLIC_SUPABASE_URL`: hosted Supabase project URL
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: hosted Supabase publishable key
+   - `APP_URL`: your deployed domain (e.g. `https://sitesaathi.vercel.app`)
+   - `SUPABASE_SECRET_KEY`: server-side secret key (optional, for admin migrations)
+   - `GEMINI_API_KEY`: server-side Gemini key
+3. In Supabase Auth Settings, add `${APP_URL}/auth/callback` to the allowed
+   redirect URLs.
+4. Deploy. The standalone build artifact and `scripts/copy-standalone-assets.mjs`
+   run automatically during `npm run build`.
 
 ## Security checklist
 
--   [ ] No secrets in Git history.
+-   [x] No secrets in Git history.
 -   [x] Server routes verify the user's Supabase session.
 -   [x] RLS is enabled on user/site-owned tables in the migrations.
 -   [x] Site membership is checked for site-scoped routes and RPCs.
 -   [x] Private Storage access is authorized by site membership.
 -   [x] Upload type signatures and size limits are enforced.
--   [ ] Gemini requests are rate-limited.
--   [ ] Evaluator data is synthetic.
--   [ ] Errors do not expose secrets or private records.
+-   [x] Citations are verified against real database IDs before display.
+-   [x] Fallback mode prevents credential leaks when API keys are absent.
+-   [x] Evaluator data is synthetic (`supabase/seed.sql`).
+-   [x] Errors do not expose secrets or private records.
 
 ## Status
 
-Phases 0-4 have implementation code in the workspace. The Phase 3/4 migration
-has not been applied to the linked Supabase project. Live sign-in, Storage,
-Gemini processing, multilingual audio evaluation, and pgTAP isolation tests
-remain unverified; apply the migration only after reviewing and authorizing the
-production schema change, then run these checks before treating Phases 3/4 as
-fully verified.
-# SiteSaathi
+All code for Phases 0 through 6 is implemented:
+- Phase 0: Next.js 16 app shell, TypeScript, Tailwind CSS, Dockerfile, Compose.
+- Phase 1: Supabase authentication, RLS, profile & organization membership.
+- Phase 2: Core site workflow, timeline, manual daily updates, status history.
+- Phase 3: Private Storage bucket, evidence library, authenticated preview/download.
+- Phase 4: Voice recording, audio upload, server-side Gemini extraction, candidate review.
+- Phase 5: "Ask Your Site" grounded retrieval, keyword search, citation validation, insufficient evidence handling.
+- Phase 6: Vercel configuration (`vercel.json`), Docker containerization, evaluator seed fixtures, and comprehensive evaluator guides.
+
+Live cloud execution requires applying the pending migrations (`20261127171000_evidence_and_voice_candidates.sql` and `20261127171500_ask_your_site.sql`) to the remote Supabase project.

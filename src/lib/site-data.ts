@@ -10,6 +10,7 @@ import {
   isEvidenceMimeType,
   type StoredEvidence,
 } from "@/lib/evidence";
+import type { RetrievedSiteEvent } from "@/lib/ask-contract";
 
 export type Site = Database["public"]["Tables"]["sites"]["Row"];
 export type SiteEvent = Database["public"]["Tables"]["site_events"]["Row"];
@@ -283,3 +284,204 @@ export async function getTimelineEvents(
 export function getStatusLabel(status: SiteEventStatus): string {
   return status.charAt(0).toUpperCase() + status.slice(1);
 }
+
+export async function getRetrievedSiteEvents(
+  siteId: string,
+  query?: string,
+): Promise<RetrievedSiteEvent[]> {
+  const supabase = await createSupabaseServerClient();
+
+  const { data: events, error: eventError } = await supabase
+    .from("site_events")
+    .select("*")
+    .eq("site_id", siteId)
+    .order("occurred_on", { ascending: false })
+    .order("created_at", { ascending: false })
+    .limit(40);
+
+  if (eventError) {
+    throw new Error(`Unable to load site events: ${eventError.message}`);
+  }
+
+  if (!events || events.length === 0) {
+    return [];
+  }
+
+  const { data: evidenceItems } = await supabase
+    .from("evidence")
+    .select("*")
+    .eq("site_id", siteId)
+    .not("site_event_id", "is", null);
+
+  const evidenceByEvent = new Map<
+    string,
+    Array<{ id: string; file_name: string; mime_type: string; signedUrl?: string }>
+  >();
+
+  if (evidenceItems && evidenceItems.length > 0) {
+    for (const item of evidenceItems) {
+      if (!item.site_event_id) continue;
+      const current = evidenceByEvent.get(item.site_event_id) ?? [];
+      let signedUrl: string | undefined;
+      try {
+        const { data } = await supabase.storage
+          .from(EVIDENCE_BUCKET)
+          .createSignedUrl(item.storage_path, 60);
+        signedUrl = data?.signedUrl;
+      } catch {
+        // Fall back gracefully if signed URL creation fails
+      }
+
+      current.push({
+        id: item.id,
+        file_name: item.file_name,
+        mime_type: item.mime_type,
+        signedUrl,
+      });
+      evidenceByEvent.set(item.site_event_id, current);
+    }
+  }
+
+  const retrieved: RetrievedSiteEvent[] = events.map((event) => ({
+    id: event.id,
+    title: event.title,
+    details: event.details,
+    occurred_on: event.occurred_on,
+    status: event.status,
+    event_type: event.event_type,
+    source: event.source,
+    transcript: event.transcript,
+    structured_fields: event.structured_fields,
+    created_at: event.created_at,
+    linkedEvidence: evidenceByEvent.get(event.id) ?? [],
+  }));
+
+  if (!query || !query.trim()) {
+    return retrieved;
+  }
+
+  const queryTerms = query
+    .toLowerCase()
+    .replace(/[^\w\s]/g, " ")
+    .split(/\s+/)
+    .filter((t) => t.length >= 2);
+
+  if (queryTerms.length === 0) {
+    return retrieved;
+  }
+
+  const matches: RetrievedSiteEvent[] = [];
+  const nonMatches: RetrievedSiteEvent[] = [];
+
+  for (const event of retrieved) {
+    const haystack = [
+      event.title,
+      event.details,
+      event.transcript ?? "",
+      event.event_type,
+      event.status,
+      JSON.stringify(event.structured_fields),
+      ...(event.linkedEvidence?.map((e) => e.file_name) ?? []),
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    if (queryTerms.some((term) => haystack.includes(term))) {
+      matches.push(event);
+    } else {
+      nonMatches.push(event);
+    }
+  }
+
+  // Return matching records first, followed by remaining events to supply sufficient context
+  return [...matches, ...nonMatches.slice(0, Math.max(0, 15 - matches.length))];
+}
+
+export async function getSuggestedSiteQuestions(
+  siteId: string,
+): Promise<string[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data: events } = await supabase
+    .from("site_events")
+    .select("event_type, status, structured_fields")
+    .eq("site_id", siteId)
+    .limit(20);
+
+  const suggestions = new Set<string>();
+
+  if (!events || events.length === 0) {
+    return [
+      "What updates have been reported so far?",
+      "Are any material deliveries recorded?",
+      "Has any work progress been documented?",
+    ];
+  }
+
+  const types = new Set(events.map((e) => e.event_type));
+  const hasDisputed = events.some((e) => e.status === "disputed");
+
+  if (types.has("material_delivery")) {
+    suggestions.add("What materials have been delivered to this site?");
+  }
+  if (types.has("attendance")) {
+    suggestions.add("What was the worker attendance count?");
+  }
+  if (types.has("work_progress")) {
+    suggestions.add("What work progress was reported recently?");
+  }
+  if (hasDisputed) {
+    suggestions.add("Which site records are currently disputed?");
+  }
+
+  suggestions.add("What was the most recent update recorded on this site?");
+
+  return Array.from(suggestions).slice(0, 4);
+}
+
+export async function getAllAccessibleEvidence(): Promise<
+  Array<StoredEvidence & { siteName: string }>
+> {
+  const supabase = await createSupabaseServerClient();
+  const { data: evidence, error } = await supabase
+    .from("evidence")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(60);
+
+  if (error) {
+    throw new Error(`Unable to load evidence: ${error.message}`);
+  }
+
+  if (!evidence || evidence.length === 0) {
+    return [];
+  }
+
+  const siteIds = [...new Set(evidence.map((item) => item.site_id))];
+  const siteNames = await getSiteNames(siteIds);
+
+  return Promise.all(
+    evidence.map(async (item) => {
+      const mimeType = item.mime_type;
+      if (item.bucket_id !== EVIDENCE_BUCKET || !isEvidenceMimeType(mimeType)) {
+        throw new Error("Evidence item contains invalid storage metadata.");
+      }
+      const { data, error: signedUrlError } = await supabase.storage
+        .from(EVIDENCE_BUCKET)
+        .createSignedUrl(item.storage_path, 60);
+
+      if (signedUrlError) {
+        throw new Error(
+          `Unable to prepare evidence preview: ${signedUrlError.message}`,
+        );
+      }
+
+      return {
+        ...item,
+        mime_type: mimeType,
+        signedUrl: data.signedUrl,
+        siteName: siteNames.get(item.site_id) ?? "Site",
+      };
+    }),
+  );
+}
+

@@ -140,10 +140,16 @@ These statuses are distinct; a documented record can still be disputed.
 -   Enforce upload limits, rate limits, and request validation.
 -   Use synthetic data in evaluator accounts.
 
-## Open decisions
+## Resolved architecture decisions
 
--   Exact Gemini model and audio processing path.
--   Full local Next.js Docker deployment versus thin client connected to
-    hosted services.
--   Whether organization management is required in the first MVP.
--   Audio retention policy and upload limits.
+-   **Model**: Gemini 3.8 Flash (`gemini-3.8-flash`) via the modern Interactions
+    API (`/v1beta/interactions`) with structured output JSON schemas for both
+    voice extraction and grounded memory Q&A.
+-   **Fallback**: Deterministic site keyword search fallback when
+    `GEMINI_API_KEY` is omitted or temporarily unreachable.
+-   **Deployment**: Next.js standalone output packaged into Docker Alpine
+    runner, configured for local Docker Compose and Vercel cloud deployment.
+-   **Isolation**: Every site query and search RPC verifies site membership
+    using `public.can_access_site()`. All citations are checked server-side
+    against actual database IDs before returning answers.
+

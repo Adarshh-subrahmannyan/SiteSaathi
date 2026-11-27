@@ -18,15 +18,8 @@ import type { Site } from "@/lib/site-data";
 type NavigationItem = {
   label: string;
   icon: LucideIcon;
-  href?: string;
+  href: string;
 };
-
-const navigationItems: NavigationItem[] = [
-  { label: "Home", icon: House, href: "/" },
-  { label: "Timeline", icon: CalendarDays, href: "/timeline" },
-  { label: "Ask your site", icon: MessageCircleQuestion },
-  { label: "Evidence", icon: FileImage },
-];
 
 function SitePicker({
   compact = false,
@@ -102,17 +95,36 @@ function SitePicker({
 function Navigation({
   mobile = false,
   activeHref,
+  activeSiteId,
+  sites = [],
 }: {
   mobile?: boolean;
   activeHref?: string | null;
+  activeSiteId?: string;
+  sites?: Site[];
 }) {
-  const items = mobile
+  const askHref = activeSiteId ? `/sites/${activeSiteId}/ask` : "/ask";
+  const evidenceHref = activeSiteId ? `/evidence?siteId=${activeSiteId}` : "/evidence";
+  const captureHref = activeSiteId
+    ? `/sites/${activeSiteId}/voice`
+    : sites[0]
+      ? `/sites/${sites[0].id}/voice`
+      : "/sites/new";
+
+  const baseItems: NavigationItem[] = [
+    { label: "Home", icon: House, href: "/" },
+    { label: "Timeline", icon: CalendarDays, href: "/timeline" },
+    { label: "Ask your site", icon: MessageCircleQuestion, href: askHref },
+    { label: "Evidence", icon: FileImage, href: evidenceHref },
+  ];
+
+  const items: NavigationItem[] = mobile
     ? [
-        ...navigationItems.slice(0, 2),
-        { label: "Capture", icon: Mic },
-        ...navigationItems.slice(2),
+        ...baseItems.slice(0, 2),
+        { label: "Capture", icon: Mic, href: captureHref },
+        ...baseItems.slice(2),
       ]
-    : navigationItems;
+    : baseItems;
 
   return (
     <nav aria-label={mobile ? "Mobile navigation" : "Main navigation"}>
@@ -124,11 +136,13 @@ function Navigation({
         }
       >
         {items.map(({ label, icon: Icon, href }) => {
-          const active = href === activeHref;
+          const active =
+            href === activeHref ||
+            (activeHref === "/ask" && href.includes("/ask")) ||
+            (activeHref === "/evidence" && href.includes("/evidence"));
 
           return (
-          <li className="min-w-0" key={label}>
-            {href ? (
+            <li className="min-w-0" key={label}>
               <Link
                 aria-current={active ? "page" : undefined}
                 className={
@@ -141,23 +155,7 @@ function Navigation({
                 <Icon aria-hidden="true" size={mobile ? 18 : 17} strokeWidth={1.8} />
                 <span className="truncate">{label}</span>
               </Link>
-            ) : (
-              <button
-                aria-disabled="true"
-                className={
-                  mobile
-                    ? "flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-md px-1 text-[10px] font-medium text-muted opacity-65"
-                    : "flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-sm font-medium text-muted opacity-65"
-                }
-                disabled
-                title={`${label} will be available in a later phase.`}
-                type="button"
-              >
-                <Icon aria-hidden="true" size={mobile ? 18 : 17} strokeWidth={1.8} />
-                <span className="truncate">{label}</span>
-              </button>
-            )}
-          </li>
+            </li>
           );
         })}
       </ul>
@@ -178,6 +176,12 @@ export function SiteShell({
   activeSiteId?: string;
   activeHref?: string | null;
 }) {
+  const voiceTargetHref = activeSiteId
+    ? `/sites/${activeSiteId}/voice`
+    : sites[0]
+      ? `/sites/${sites[0].id}/voice`
+      : "/sites/new";
+
   return (
     <div className="min-h-dvh bg-background text-foreground md:flex">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-[248px] flex-col border-r border-white/[0.07] bg-[#121c24] px-4 py-5 md:flex">
@@ -212,18 +216,20 @@ export function SiteShell({
           <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-[0.15em] text-muted/80">
             Workspace
           </p>
-          <Navigation activeHref={activeHref} />
+          <Navigation
+            activeHref={activeHref}
+            activeSiteId={activeSiteId}
+            sites={sites}
+          />
         </div>
 
-        <button
-          className="mt-6 flex min-h-11 items-center justify-center gap-2 rounded-md border border-white/[0.07] px-3 text-sm font-semibold text-muted opacity-60"
-          disabled
-          title="Voice capture will be available in a later phase."
-          type="button"
+        <Link
+          className="mt-6 flex min-h-11 items-center justify-center gap-2 rounded-md border border-white/[0.1] bg-surface px-3 text-sm font-semibold text-foreground transition-colors hover:border-accent hover:text-accent"
+          href={voiceTargetHref}
         >
           <Mic aria-hidden="true" size={16} />
-          Voice capture (later)
-        </button>
+          Record voice update
+        </Link>
 
         <div className="mt-auto rounded-md border border-white/[0.07] bg-surface p-3">
           <p className="text-xs font-medium text-foreground">Site access</p>
@@ -292,7 +298,12 @@ export function SiteShell({
         </main>
 
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-white/[0.08] bg-[#121c24]/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 backdrop-blur md:hidden">
-          <Navigation activeHref={activeHref} mobile />
+          <Navigation
+            activeHref={activeHref}
+            activeSiteId={activeSiteId}
+            mobile
+            sites={sites}
+          />
         </div>
       </div>
     </div>

@@ -311,6 +311,14 @@ export type Database = {
         };
         Returns: Database["public"]["Tables"]["sites"]["Row"];
       };
+      search_site_records: {
+        Args: {
+          target_site_id: string;
+          search_query?: string | null;
+          result_limit?: number | null;
+        };
+        Returns: Database["public"]["Tables"]["site_events"]["Row"][];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
