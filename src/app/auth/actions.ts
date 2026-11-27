@@ -71,7 +71,7 @@ function displayAuthErrorCode(code?: string): string {
 function signInErrorMessage(code?: string): string {
   switch (code) {
     case "email_not_confirmed":
-      return "Confirm your email using the link we sent before signing in.";
+      return "This account still requires email confirmation. Enable the Email provider and turn off Confirm email in Supabase Auth settings, then try signing in again.";
     case "user_banned":
       return "This account is currently disabled. Contact your site administrator.";
     case "over_request_rate_limit":
@@ -98,7 +98,7 @@ function signUpErrorMessage(code?: string): string {
       return "This password does not meet the project's password policy. Choose a stronger password and try again.";
     case "signup_disabled":
     case "email_provider_disabled":
-      return "Email sign-up is disabled for this project. Enable email authentication in Supabase Auth settings.";
+      return "Email sign-up is disabled for this project. Enable the Email provider in Supabase Auth settings. To skip verification for this MVP, leave the provider enabled and turn off Confirm email.";
     case "email_address_not_authorized":
       return "This project only allows sign-up from approved email addresses. Contact the site administrator.";
     case "over_email_send_rate_limit":
@@ -213,8 +213,8 @@ export async function signUp(
     }
 
     return {
-      message:
-        "Account created. Check your inbox (and spam folder) for a confirmation link — you’ll need to confirm your email before signing in.",
+      error:
+        "Supabase created the account but did not sign you in. Make sure the Email provider is enabled and Confirm email is turned off in Supabase Auth settings. Then try signing in.",
     };
   } catch (error) {
     return networkFailureState(error);
