@@ -76,7 +76,10 @@ export async function signIn(
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
 
     if (error) {
-      return { error: "Email or password is incorrect." };
+      return {
+        error:
+          "Email or password is incorrect. If you just signed up, check your inbox (and spam folder) to confirm your account before signing in.",
+      };
     }
 
     redirect("/");
@@ -156,7 +159,8 @@ export async function signUp(
     }
 
     return {
-      message: "If registration can proceed, check your email to continue.",
+      message:
+        "Account created. Check your inbox (and spam folder) for a confirmation link — you’ll need to confirm your email before signing in.",
     };
   } catch (error) {
     return networkFailureState(error);

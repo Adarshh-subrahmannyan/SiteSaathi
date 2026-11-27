@@ -291,7 +291,7 @@ export function SignupWizard({ configured }: { configured: boolean }) {
       : null;
 
   return (
-    <div className="w-full max-w-[460px] rounded-lg border border-white/[0.08] bg-surface p-5 shadow-xl shadow-black/10 sm:p-7">
+    <div className="w-full max-w-[460px] rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-7 pb-24 sm:pb-7 shadow-xl shadow-black/10">
       <div className="mb-5">
         <h1 className="text-xl font-semibold tracking-[-0.025em] text-foreground">
           Create your account
@@ -444,9 +444,9 @@ export function SignupWizard({ configured }: { configured: boolean }) {
                 </p>
               )}
 
-              <div className="sticky bottom-3 z-10 pt-1 sm:static">
+              <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-full max-w-[460px] px-4 sm:static sm:bottom-auto sm:left-auto sm:translate-x-0 sm:px-0 pt-1">
                 <Button
-                  className="w-full"
+                  className="w-full shadow-lg shadow-background/60 sm:shadow-none min-h-11"
                   disabled={!configured || pending}
                   onClick={handleStep1Next}
                 >
@@ -513,12 +513,12 @@ export function SignupWizard({ configured }: { configured: boolean }) {
                 </p>
               )}
 
-              <div className="sticky bottom-3 z-10 flex gap-3 pt-1 sm:static">
-                <Button onClick={handleBack} variant="outline">
+              <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-full max-w-[460px] px-4 sm:static sm:bottom-auto sm:left-auto sm:translate-x-0 sm:px-0 pt-1 flex gap-3">
+                <Button onClick={handleBack} variant="outline" className="min-h-11">
                   <ChevronLeft aria-hidden="true" size={16} />
                   Back
                 </Button>
-                <Button className="flex-1" onClick={handleStep2Next}>
+                <Button className="flex-1 min-h-11" onClick={handleStep2Next}>
                   Continue to site
                 </Button>
               </div>
@@ -706,13 +706,13 @@ export function SignupWizard({ configured }: { configured: boolean }) {
                 </p>
               )}
 
-              <div className="sticky bottom-3 z-10 flex gap-3 pt-1 sm:static">
-                <Button disabled={pending} onClick={handleBack} variant="outline">
+              <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-full max-w-[460px] px-4 sm:static sm:bottom-auto sm:left-auto sm:translate-x-0 sm:px-0 pt-1 flex gap-3">
+                <Button disabled={pending} onClick={handleBack} variant="outline" className="min-h-11">
                   <ChevronLeft aria-hidden="true" size={16} />
                   Back
                 </Button>
                 <Button
-                  className="flex-1"
+                  className="flex-1 min-h-11"
                   disabled={!configured || pending}
                   onClick={handleFinalSubmit}
                 >

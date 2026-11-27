@@ -172,7 +172,7 @@ export function AuthForm({
   }
 
   return (
-    <div className="w-full max-w-[420px] rounded-lg border border-white/[0.08] bg-surface p-5 shadow-xl shadow-black/10 sm:p-7">
+    <div className="w-full max-w-[420px] rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-7 pb-24 sm:pb-7 shadow-xl shadow-black/10">
       <div>
         <h1 className="text-xl font-semibold tracking-[-0.025em] text-foreground">
           {copy.title}
@@ -282,9 +282,9 @@ export function AuthForm({
           </div>
         )}
 
-        <div className="sticky bottom-3 z-10 pt-1 sm:static">
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-full max-w-[420px] px-4 sm:static sm:bottom-auto sm:left-auto sm:translate-x-0 sm:px-0">
           <Button
-            className="w-full shadow-lg shadow-background/60 sm:shadow-none"
+            className="w-full shadow-lg shadow-background/60 sm:shadow-none min-h-11"
             disabled={!configured || pending}
             type="submit"
           >
