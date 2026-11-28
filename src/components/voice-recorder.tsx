@@ -1,5 +1,45 @@
 "use client";
 
+declare global {
+  interface Window {
+    SpeechRecognition: new () => SpeechRecognitionInstance;
+    webkitSpeechRecognition: new () => SpeechRecognitionInstance;
+  }
+}
+
+interface SpeechRecognitionInstance {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: (event: SpeechRecognitionEventInstance) => void;
+  onerror: (event: Event) => void;
+  onend: (event: Event) => void;
+  start(): void;
+  stop(): void;
+  abort(): void;
+}
+
+interface SpeechRecognitionEventInstance {
+  resultIndex: number;
+  results: SpeechRecognitionResultListInstance;
+}
+
+interface SpeechRecognitionResultListInstance {
+  [index: number]: SpeechRecognitionResultInstance;
+  length: number;
+}
+
+interface SpeechRecognitionResultInstance {
+  [index: number]: SpeechRecognitionAlternativeInstance;
+  isFinal: boolean;
+  length: number;
+}
+
+interface SpeechRecognitionAlternativeInstance {
+  transcript: string;
+  confidence: number;
+}
+
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
@@ -174,6 +214,9 @@ export function VoiceRecorder({
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<ExtractionPreview | null>(null);
+  const [localTranscription, setLocalTranscription] = useState<string>("");
+  const [localTranscribing, setLocalTranscribing] = useState(false);
+  const speechRecognitionRef = useRef<any>(null);
 
   function cleanupAudioGraph() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -275,6 +318,78 @@ export function VoiceRecorder({
       );
       setPhase("error");
     }
+  }
+
+  function initSpeechRecognition() {
+    const SpeechRecognition =
+      window.SpeechRecognition ?? window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return null;
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = "en-IN";
+    return recognition;
+  }
+
+  async function startLocalTranscription() {
+    const recognition = initSpeechRecognition();
+    if (!recognition) {
+      setError("Browser speech recognition is not supported.");
+      return;
+    }
+    setLocalTranscription("");
+    setLocalTranscribing(true);
+    speechRecognitionRef.current = recognition;
+
+    recognition.onresult = (event: any) => {
+      let final = "";
+      let interim = "";
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          final += transcript + " ";
+        } else {
+          interim += transcript;
+        }
+      }
+      setLocalTranscription((prev) => prev + final + interim);
+    };
+
+    recognition.onerror = () => {
+      setLocalTranscribing(false);
+    };
+
+    recognition.onend = () => {
+      setLocalTranscribing(false);
+    };
+
+    try {
+      recognition.start();
+    } catch {
+      setLocalTranscribing(false);
+    }
+  }
+
+  function stopLocalTranscription() {
+    const recognition = speechRecognitionRef.current;
+    if (recognition) {
+      recognition.stop();
+      speechRecognitionRef.current = null;
+    }
+    setLocalTranscribing(false);
+  }
+
+  function useLocalTranscript() {
+    setPreview({
+      candidateId: `local-${Date.now()}`,
+      language: "en-IN",
+      transcript: localTranscription.trim(),
+      eventType: "site_observation",
+      uncertainties: [],
+    });
+    stopLocalTranscription();
+    setPhase("success");
+    setError("");
   }
 
   async function startRecording(permissionConfirmed = false) {
@@ -670,6 +785,85 @@ export function VoiceRecorder({
         >
           {error}
         </p>
+      )}
+
+      {error && !localTranscribing && !localTranscription && (
+        <div
+          className="rounded-lg border border-sand-main/30 bg-coal-bg p-4 shadow-sm shadow-sand-main/10"
+        >
+          <p className="text-sm leading-6 text-coal-text-muted mb-3">
+            The cloud transcription service is unavailable. You can still
+            transcribe locally using your browser (works offline).
+          </p>
+          <Button
+            onClick={startLocalTranscription}
+            className="w-full min-h-11 bg-sand-main text-[#171C1B] hover:bg-sand-light shadow-lg shadow-black/20 transition-colors flex items-center justify-center gap-2"
+          >
+            <Mic aria-hidden="true" size={16} />
+            Use local browser transcription
+          </Button>
+        </div>
+      )}
+
+      {localTranscribing && (
+        <div className="rounded-lg border border-sand-main/30 bg-coal-bg p-4 shadow-sm shadow-sand-main/10">
+          <p className="text-sm leading-6 text-coal-text-muted mb-3">
+            Listening… speak now.
+          </p>
+          <blockquote className="rounded-lg border border-coal-border bg-coal-muted p-3.5 text-sm leading-6 text-coal-text">
+            {localTranscription || "…"}
+          </blockquote>
+          <div className="flex flex-wrap gap-2 mt-3">
+            <Button
+              onClick={stopLocalTranscription}
+              variant="outline"
+              className="text-coal-text hover:text-sand-main"
+            >
+              <X aria-hidden="true" size={16} />
+              Stop listening
+            </Button>
+            {localTranscription.trim() && (
+              <Button
+                onClick={useLocalTranscript}
+                className="bg-sand-main text-[#171C1B] hover:bg-sand-light shadow-lg shadow-black/20"
+              >
+                <CheckCircle2 aria-hidden="true" size={16} />
+                Use this transcript
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!localTranscribing && localTranscription && !preview && (
+        <div className="rounded-lg border border-sand-main/30 bg-coal-bg p-4 shadow-sm shadow-sand-main/10">
+          <p className="text-sm leading-6 text-coal-text-muted mb-3">
+            Local transcription result:
+          </p>
+          <blockquote className="rounded-lg border border-coal-border bg-coal-muted p-3.5 text-sm leading-6 text-coal-text">
+            {localTranscription}
+          </blockquote>
+          <div className="flex flex-wrap gap-2 mt-3">
+            <Button
+              onClick={useLocalTranscript}
+              className="bg-sand-main text-[#171C1B] hover:bg-sand-light shadow-lg shadow-black/20"
+            >
+              <CheckCircle2 aria-hidden="true" size={16} />
+              Use this transcript
+            </Button>
+            <Button
+              onClick={() => {
+                setLocalTranscription("");
+                setError("");
+              }}
+              variant="outline"
+              className="text-coal-text hover:text-sand-main"
+            >
+              <X aria-hidden="true" size={16} />
+              Discard
+            </Button>
+          </div>
+        </div>
       )}
 
       <p className="text-xs leading-5 text-coal-text-muted">
