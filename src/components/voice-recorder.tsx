@@ -75,7 +75,7 @@ function Waveform({
         const x = i * (barWidth + 2);
         const y = (canvas.height - height) / 2;
         const alpha = 0.35 + value * 0.65;
-        ctx.fillStyle = `rgba(114,214,176,${alpha})`;
+        ctx.fillStyle = `rgba(217, 165, 116, ${alpha})`;
         ctx.beginPath();
         ctx.roundRect(x, y, barWidth, height, 2);
         ctx.fill();
@@ -99,7 +99,7 @@ function Waveform({
       >
         {Array.from({ length: BAR_COUNT }, (_, i) => (
           <div
-            className="w-1 rounded-sm bg-white/10"
+            className="w-1 rounded-sm bg-coal-text-muted/20"
             key={i}
             style={{ height: `${8 + Math.round(Math.abs(Math.sin(i * 0.6)) * 12)}px` }}
           />
@@ -429,18 +429,29 @@ export function VoiceRecorder({
   const isProcessing = phase === "processing";
 
   return (
-    <section className="space-y-5 rounded-lg border border-outline-variant/45 bg-surface p-5 sm:p-7">
+    <section className="space-y-5 rounded-lg border border-coal-border bg-coal-surface p-5 sm:p-7 shadow-xl shadow-black/20">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-foreground">
+          <h2 className="text-base font-semibold tracking-tight text-coal-text">
             Record site update{siteName ? ` · ${siteName}` : ""}
           </h2>
-          <p className="mt-1.5 text-sm leading-6 text-muted">
+          <p className="mt-1.5 text-sm leading-6 text-coal-text-muted">
             Record up to 3 minutes. Audio stays in private site evidence and is
             transcribed into editable candidate fields.
           </p>
         </div>
-        <Badge variant={isRecording ? "danger" : isProcessing ? "info" : "outline"}>
+        <Badge
+          variant={
+            isRecording ? "danger" : isProcessing ? "outline" : "outline"
+          }
+          className={
+            isRecording
+              ? "border-red-500/50 bg-red-500/[0.08] text-red-400"
+              : isProcessing
+                ? "border-sand-main/50 bg-sand-main/[0.08] text-sand-main"
+                : "border-coal-border text-coal-text-muted"
+          }
+        >
           {isRecording
             ? "Recording live"
             : isProcessing
@@ -451,10 +462,10 @@ export function VoiceRecorder({
         </Badge>
       </div>
 
-      <label className="flex items-start gap-3 rounded-md border border-outline-variant/45 bg-elevated p-3.5 text-sm leading-6 text-muted">
+      <label className="flex items-start gap-3 rounded-lg border border-coal-border bg-coal-bg p-3.5 text-sm leading-6 text-coal-text-muted">
         <input
           checked={consented}
-          className="mt-1 size-4 shrink-0 accent-accent"
+          className="mt-1 size-4 shrink-0 accent-sand-main"
           disabled={isRecording || isProcessing}
           onChange={(event) => {
             setConsented(event.target.checked);
@@ -463,13 +474,13 @@ export function VoiceRecorder({
           type="checkbox"
         />
         <span>
-          I have permission to record this audio and submit it to Google Gemini
-          for transcription. I understand extracted values require human review.
+          I have permission to record this audio and submit it for
+          transcription. I understand extracted values require human review.
         </span>
       </label>
 
       {!supported && (
-        <p className="rounded-md border border-warning/30 bg-warning/[0.08] p-3 text-sm text-warning">
+        <p className="rounded-lg border border-sand-light/30 bg-sand-light/[0.08] p-3 text-sm text-sand-light">
           Microphone recording is not supported in this browser. Use a current
           browser over HTTPS.
         </p>
@@ -480,14 +491,14 @@ export function VoiceRecorder({
         {phase === "success" && preview ? (
           <motion.div
             animate={{ opacity: 1, y: 0 }}
-            className="space-y-4 rounded-lg border border-accent/30 bg-surface-container-low p-4 sm:p-5"
+            className="space-y-4 rounded-lg border border-sand-main/30 bg-coal-bg p-4 sm:p-5 shadow-sm shadow-sand-main/10"
             exit={{ opacity: 0 }}
             initial={{ opacity: 0, y: 8 }}
             key="success-panel"
             transition={{ duration: 0.2, ease: "easeOut" }}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-sm font-semibold text-accent">
+              <div className="flex items-center gap-2 text-sm font-semibold text-sand-main">
                 <CheckCircle2 aria-hidden="true" size={17} />
                 Transcript ready for human review
               </div>
@@ -495,12 +506,12 @@ export function VoiceRecorder({
             </div>
 
             {preview.transcript && (
-              <blockquote className="rounded-md border border-outline-variant/45 bg-surface p-3.5 text-sm leading-6 text-foreground">
+              <blockquote className="rounded-lg border border-coal-border bg-coal-muted p-3.5 text-sm leading-6 text-coal-text">
                 {preview.transcript}
               </blockquote>
             )}
 
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-coal-text-muted">
               {preview.eventType && (
                 <Badge variant="outline">
                   {formatEventTypeLabel(preview.eventType)}
@@ -508,7 +519,7 @@ export function VoiceRecorder({
               )}
               {preview.language && <span>Language: {preview.language}</span>}
               {preview.uncertainties && preview.uncertainties.length > 0 && (
-                <span className="inline-flex items-center gap-1 text-warning">
+                <span className="inline-flex items-center gap-1 text-sand-light">
                   <AlertTriangle aria-hidden="true" size={12} />
                   {preview.uncertainties.length} item
                   {preview.uncertainties.length === 1 ? "" : "s"} flagged for review
@@ -517,13 +528,13 @@ export function VoiceRecorder({
             </div>
 
             <div className="flex flex-wrap gap-3 pt-1">
-              <Button asChild>
+              <Button asChild className="bg-sand-main text-[#171C1B] hover:bg-sand-light shadow-lg shadow-black/20">
                 <Link href={`/sites/${siteId}/voice/${preview.candidateId}`}>
                   Review transcript &amp; fields
                   <ArrowRight aria-hidden="true" size={15} />
                 </Link>
               </Button>
-              <Button onClick={resetRecorder} variant="outline">
+              <Button onClick={resetRecorder} variant="outline" className="text-coal-text hover:text-sand-main">
                 <RotateCcw aria-hidden="true" size={15} />
                 Record another
               </Button>
@@ -539,23 +550,23 @@ export function VoiceRecorder({
             transition={{ duration: 0.16 }}
           >
             {/* Waveform & live indicator */}
-            <div className="overflow-hidden rounded-md border border-outline-variant/45 bg-elevated px-4 py-3">
+            <div className="overflow-hidden rounded-lg border border-coal-border bg-coal-bg px-4 py-3 shadow-sm shadow-black/10">
               <Waveform active={isRecording} analyser={analyser} />
 
               {isRecording && (
-                <div className="mt-2 flex items-center justify-between border-t border-outline-variant/40 pt-2">
+                <div className="mt-2 flex items-center justify-between border-t border-coal-border pt-2">
                   <div className="flex items-center gap-2">
                     <span
                       aria-hidden="true"
-                      className="animate-record-pulse inline-block size-2.5 rounded-full bg-danger"
+                      className="animate-record-pulse inline-block size-2.5 rounded-full bg-sand-main"
                     />
-                    <span className="text-xs font-medium text-foreground">
+                    <span className="text-xs font-medium text-coal-text">
                       Microphone live
                     </span>
                   </div>
                   <span
                     aria-live="polite"
-                    className="text-xs font-semibold tabular-nums text-muted"
+                    className="text-xs font-semibold tabular-nums text-coal-text-muted"
                   >
                     {Math.floor(elapsedSeconds / 60)}:
                     {String(elapsedSeconds % 60).padStart(2, "0")} / 3:00
@@ -566,10 +577,10 @@ export function VoiceRecorder({
               {isProcessing && (
                 <div
                   aria-live="polite"
-                  className="mt-2 space-y-2 border-t border-outline-variant/40 pt-2.5"
+                  className="mt-2 space-y-2 border-t border-coal-border pt-2.5"
                   role="status"
                 >
-                  <div className="flex items-center gap-2 text-xs font-medium text-info">
+                  <div className="flex items-center gap-2 text-xs font-medium text-sand-main">
                     <Loader2
                       aria-hidden="true"
                       className="motion-safe:animate-spin"
@@ -577,10 +588,10 @@ export function VoiceRecorder({
                     />
                     Saving private audio and extracting candidate fields…
                   </div>
-                  <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.08]">
+                  <div className="h-1 w-full overflow-hidden rounded-full bg-coal-muted">
                     <motion.div
                       animate={{ width: ["15%", "88%"] }}
-                      className="h-full rounded-full bg-info"
+                      className="h-full rounded-full bg-sand-main"
                       transition={{ duration: 3.5, ease: "easeOut" }}
                     />
                   </div>
@@ -589,23 +600,41 @@ export function VoiceRecorder({
             </div>
 
             {/* Action controls */}
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col items-center justify-center gap-5 py-6">
               {!isRecording ? (
-                <Button
-                  disabled={!supported || !consented || isProcessing}
-                  onClick={() => void startRecording()}
-                >
-                  <Mic aria-hidden="true" size={16} />
-                  {phase === "error" ? "Try recording again" : "Start recording"}
-                </Button>
+                <div className="flex items-center justify-center">
+                  <Button
+                    disabled={!supported || !consented || isProcessing}
+                    onClick={() => void startRecording()}
+                    className="size-20 rounded-full border border-[#e6bb91] bg-[#d9a574] text-[#171c1b] shadow-[0_0_20px_rgba(217,165,116,0.32)] transition-all hover:bg-[#e6bb91] active:scale-95 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-[#d9a574] disabled:cursor-not-allowed disabled:opacity-100 disabled:border-[#d9a574]/70 disabled:bg-[#493b2e] disabled:text-[#f3c38e] sm:size-24"
+                  >
+                    <Mic aria-hidden="true" size={24} />
+                    <span className="text-[11px] font-bold uppercase tracking-wider">
+                      {phase === "error" ? "Try again" : "Record"}
+                    </span>
+                  </Button>
+                  {!supported && (
+                    <span className="absolute -top-3 -right-3 inline-flex items-center gap-1 rounded-full border border-sand-light/30 bg-sand-light/[0.1] px-2 py-0.5 text-[10px] text-sand-light">
+                      <span className="w-1 h-1 rounded-full bg-sand-light animate-record-pulse" />
+                      Not supported
+                    </span>
+                  )}
+                </div>
               ) : (
                 <>
-                  <Button onClick={stopAndProcess} variant="danger">
-                    <Square aria-hidden="true" size={14} />
+                  <Button
+                    onClick={stopAndProcess}
+                    className="w-full min-h-14 bg-red-500 text-white hover:bg-red-600 shadow-lg shadow-red-500/40 transition-all active:scale-95 flex items-center justify-center gap-3 border-none rounded-full text-base font-semibold"
+                  >
+                    <Square aria-hidden="true" size={20} />
                     Stop and process
                   </Button>
-                  <Button onClick={cancelRecording} variant="outline">
-                    <X aria-hidden="true" size={15} />
+                  <Button
+                    onClick={cancelRecording}
+                    variant="outline"
+                    className="w-full min-h-14 border-coal-border text-coal-text hover:bg-coal-muted hover:text-sand-main transition-colors flex items-center justify-center gap-3 rounded-full text-base font-semibold"
+                  >
+                    <X aria-hidden="true" size={18} />
                     Cancel
                   </Button>
                 </>
@@ -618,14 +647,14 @@ export function VoiceRecorder({
       {error && (
         <p
           aria-live="polite"
-          className="animate-fade-in rounded-md border border-danger/30 bg-danger/[0.08] p-3 text-sm leading-6 text-danger"
+          className="animate-fade-in rounded-lg border border-red-500/30 bg-red-500/[0.08] p-3 text-sm leading-6 text-red-400 shadow-sm shadow-red-500/10"
           role="alert"
         >
           {error}
         </p>
       )}
 
-      <p className="text-xs leading-5 text-muted">
+      <p className="text-xs leading-5 text-coal-text-muted">
         Audio is limited to 12 MB. Do not record people without permission.
       </p>
     </section>
