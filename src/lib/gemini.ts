@@ -133,6 +133,47 @@ export class GeminiRequestError extends Error {
   }
 }
 
+function getInteractionOutputText(payload: unknown): string | null {
+  if (typeof payload !== "object" || payload === null) return null;
+
+  if (
+    "output_text" in payload &&
+    typeof payload.output_text === "string" &&
+    payload.output_text.trim()
+  ) {
+    return payload.output_text;
+  }
+
+  if (!("steps" in payload) || !Array.isArray(payload.steps)) return null;
+
+  const outputSteps = payload.steps.filter(
+    (step): step is { type: string; content: unknown[] } =>
+      typeof step === "object" &&
+      step !== null &&
+      "type" in step &&
+      step.type === "model_output" &&
+      "content" in step &&
+      Array.isArray(step.content),
+  );
+  const lastOutputStep = outputSteps.at(-1);
+  if (!lastOutputStep) return null;
+
+  const text = lastOutputStep.content
+    .filter(
+      (content): content is { type: string; text: string } =>
+        typeof content === "object" &&
+        content !== null &&
+        "type" in content &&
+        content.type === "text" &&
+        "text" in content &&
+        typeof content.text === "string",
+    )
+    .map((content) => content.text)
+    .join("");
+
+  return text.trim() ? text : null;
+}
+
 function getApiKey(): string {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
@@ -200,13 +241,7 @@ export async function extractVoiceUpdate(
     );
   }
 
-  const outputText =
-    typeof payload === "object" &&
-    payload !== null &&
-    "output_text" in payload &&
-    typeof payload.output_text === "string"
-      ? payload.output_text
-      : null;
+  const outputText = getInteractionOutputText(payload);
 
   if (!outputText) {
     throw new GeminiRequestError(
@@ -333,13 +368,7 @@ QUESTION: ${question}`;
     );
   }
 
-  const outputText =
-    typeof payload === "object" &&
-    payload !== null &&
-    "output_text" in payload &&
-    typeof payload.output_text === "string"
-      ? payload.output_text
-      : null;
+  const outputText = getInteractionOutputText(payload);
 
   if (!outputText) {
     throw new GeminiRequestError("The query did not produce an answer.");
