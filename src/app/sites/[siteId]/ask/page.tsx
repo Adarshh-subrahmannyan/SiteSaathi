@@ -45,14 +45,14 @@ export default async function SiteAskPage({
           </Link>
           <div className="flex items-center gap-2">
             <Link
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-white/[0.1] px-3 text-xs font-semibold text-foreground hover:bg-white/[0.05]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-outline-variant/65 px-3 text-xs font-semibold text-foreground hover:bg-surface-container-low"
               href={`/sites/${site.id}/voice`}
             >
               <Mic size={14} />
               Voice update
             </Link>
             <Link
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-white/[0.1] px-3 text-xs font-semibold text-foreground hover:bg-white/[0.05]"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-outline-variant/65 px-3 text-xs font-semibold text-foreground hover:bg-surface-container-low"
               href={`/sites/${site.id}`}
             >
               <CalendarDays size={14} />

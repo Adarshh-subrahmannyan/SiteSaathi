@@ -85,7 +85,7 @@ export function VoiceCandidateReview({
           Preserved as received from audio; any edits below are saved alongside
           this source transcript.
         </p>
-        <blockquote className="whitespace-pre-wrap rounded-md border border-white/[0.08] bg-[#111b23] p-4 text-sm leading-7 text-foreground">
+        <blockquote className="whitespace-pre-wrap rounded-md border border-outline-variant/45 bg-surface-container-low p-4 text-sm leading-7 text-foreground">
           {candidate.transcript}
         </blockquote>
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -187,7 +187,7 @@ export function VoiceCandidateReview({
           />
         </div>
 
-        <fieldset className="space-y-3 rounded-md border border-white/[0.08] bg-[#121c24] p-4">
+        <fieldset className="space-y-3 rounded-md border border-outline-variant/45 bg-surface-container-low p-4">
           <legend className="px-1 text-xs font-semibold uppercase tracking-wider text-muted">
             Candidate fields · {formatEventTypeLabel(candidate.event_type)}
           </legend>
@@ -246,7 +246,7 @@ export function VoiceCandidateReview({
         </p>
       )}
 
-      <div className="flex flex-wrap gap-3 border-t border-white/[0.08] pt-5">
+      <div className="flex flex-wrap gap-3 border-t border-outline-variant/45 pt-5">
         <Button
           disabled={pending}
           name="decision"

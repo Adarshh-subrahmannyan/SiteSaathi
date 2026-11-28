@@ -59,8 +59,8 @@ export default async function VoiceCapturePage({
                 <Link
                   className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors ${
                     s.id === site.id
-                      ? "bg-accent text-[#10231d]"
-                      : "border border-white/[0.08] bg-surface text-muted hover:text-foreground"
+                      ? "bg-white text-[#12131a]"
+                      : "border border-outline-variant/45 bg-surface text-muted hover:text-foreground"
                   }`}
                   href={`/sites/${s.id}/voice`}
                   key={s.id}

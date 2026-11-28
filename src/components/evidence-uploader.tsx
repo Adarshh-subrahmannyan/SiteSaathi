@@ -93,7 +93,7 @@ export function EvidenceUploader({
         <Label htmlFor="evidence-file">Photo or document</Label>
         <input
           accept="image/jpeg,image/png,image/webp,application/pdf"
-          className="block min-h-11 w-full rounded-md border border-white/[0.12] bg-[#111b23] text-sm text-muted file:mr-3 file:min-h-11 file:border-0 file:bg-elevated file:px-3 file:text-sm file:font-medium file:text-foreground"
+          className="block min-h-11 w-full rounded-md border border-outline-variant/65 bg-surface-container-low text-sm text-muted file:mr-3 file:min-h-11 file:border-0 file:bg-elevated file:px-3 file:text-sm file:font-medium file:text-foreground"
           disabled={pending}
           id="evidence-file"
           name="file"

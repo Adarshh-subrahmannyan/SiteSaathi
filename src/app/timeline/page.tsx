@@ -31,7 +31,7 @@ export default async function TimelinePage() {
           </div>
           {sites[0] && (
             <Link
-              className="inline-flex min-h-11 w-fit items-center justify-center rounded-md border border-white/[0.1] px-4 text-sm font-semibold text-foreground hover:bg-white/[0.05]"
+              className="inline-flex min-h-11 w-fit items-center justify-center rounded-md border border-outline-variant/65 px-4 text-sm font-semibold text-foreground hover:bg-surface-container-low"
               href={`/sites/${sites[0].id}`}
             >
               Open a site

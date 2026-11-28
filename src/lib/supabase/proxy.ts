@@ -8,6 +8,7 @@ const publicAuthPaths = new Set([
   "/auth/signup",
   "/auth/forgot-password",
   "/auth/callback",
+  "/welcome",
 ]);
 
 function redirectWithCookies(

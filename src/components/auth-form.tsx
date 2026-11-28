@@ -172,7 +172,7 @@ export function AuthForm({
   }
 
   return (
-    <div className="w-full max-w-[420px] rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-7 pb-24 sm:pb-7 shadow-xl shadow-black/10">
+    <div className="w-full max-w-[420px] rounded-lg border border-outline-variant/45 bg-surface p-5 sm:p-7 pb-24 sm:pb-7 shadow-xl shadow-slate-900/10">
       <div>
         <h1 className="text-xl font-semibold tracking-[-0.025em] text-foreground">
           {copy.title}
@@ -293,7 +293,7 @@ export function AuthForm({
         </div>
       </form>
 
-      <div className="mt-5 border-t border-white/[0.07] pt-4">
+      <div className="mt-5 border-t border-outline-variant/45 pt-4">
         <AuthLinks mode={mode} />
       </div>
     </div>

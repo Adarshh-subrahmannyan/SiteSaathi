@@ -82,7 +82,7 @@ export default async function VoiceCandidatePage({
           </div>
         </header>
 
-        <section className="space-y-3 rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-6">
+        <section className="space-y-3 rounded-lg border border-outline-variant/45 bg-surface p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
               <Paperclip aria-hidden="true" className="text-info" size={15} />
@@ -110,11 +110,11 @@ export default async function VoiceCandidatePage({
         </section>
 
         {candidate.review_status === "pending_review" ? (
-          <section className="rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-7">
+          <section className="rounded-lg border border-outline-variant/45 bg-surface p-5 sm:p-7">
             <VoiceCandidateReview candidate={candidate} siteName={site.name} />
           </section>
         ) : (
-          <section className="space-y-4 rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-6">
+          <section className="space-y-4 rounded-lg border border-outline-variant/45 bg-surface p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-foreground">
                 Candidate reviewed

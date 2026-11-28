@@ -36,7 +36,7 @@ function SourceCard({
   siteId: string;
 }) {
   return (
-    <li className="rounded-lg border border-white/[0.08] bg-surface p-4 transition-colors hover:border-white/[0.14]">
+    <li className="rounded-lg border border-outline-variant/45 bg-surface p-4 transition-colors hover:border-primary/40">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -59,7 +59,7 @@ function SourceCard({
           </p>
         </div>
         <Link
-          className="inline-flex min-h-9 items-center gap-1 rounded-md border border-white/[0.1] px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:border-white/[0.2] hover:text-foreground"
+          className="inline-flex min-h-9 items-center gap-1 rounded-md border border-outline-variant/65 px-2.5 py-1 text-xs font-medium text-muted transition-colors hover:border-primary/40 hover:text-foreground"
           href={`/sites/${siteId}#event-${source.event_id}`}
         >
           View update
@@ -68,7 +68,7 @@ function SourceCard({
       </div>
 
       {source.linkedEvidence && source.linkedEvidence.length > 0 && (
-        <div className="mt-3 border-t border-white/[0.06] pt-3">
+        <div className="mt-3 border-t border-outline-variant/40 pt-3">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
             Linked Evidence
           </p>
@@ -77,7 +77,7 @@ function SourceCard({
               const isImage = ev.mime_type.startsWith("image/");
               return (
                 <div
-                  className="flex items-center gap-2 rounded border border-white/[0.08] bg-elevated px-2 py-1.5 text-xs"
+                  className="flex items-center gap-2 rounded border border-outline-variant/45 bg-elevated px-2 py-1.5 text-xs"
                   key={ev.id}
                 >
                   {isImage && ev.signedUrl ? (
@@ -146,7 +146,7 @@ export function AskYourSite({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-6">
+      <section className="rounded-lg border border-outline-variant/45 bg-surface p-5 sm:p-6">
         <div className="flex items-start gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-accent/20 bg-accent/[0.08] text-accent">
             <MessageCircleQuestion
@@ -231,7 +231,7 @@ export function AskYourSite({
               <div className="flex flex-wrap gap-2">
                 {suggestedQuestions.map((q) => (
                   <button
-                    className="min-h-9 rounded-md border border-white/[0.08] bg-elevated px-3 py-1.5 text-left text-xs text-muted transition-colors hover:border-white/[0.18] hover:text-foreground"
+                    className="min-h-9 rounded-md border border-outline-variant/45 bg-elevated px-3 py-1.5 text-left text-xs text-muted transition-colors hover:border-primary/40 hover:text-foreground"
                     key={q}
                     onClick={() => handleSuggestedClick(q)}
                     type="button"
@@ -250,12 +250,12 @@ export function AskYourSite({
         <motion.section
           animate={{ opacity: 1, y: 0 }}
           aria-labelledby="site-answer-heading"
-          className="rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-6"
+          className="rounded-lg border border-outline-variant/45 bg-surface p-5 sm:p-6"
           initial={{ opacity: 0, y: 8 }}
           key={`${result.question}-${result.sources.length}`}
           transition={{ duration: 0.2, ease: "easeOut" }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/40 pb-4">
             <div className="flex items-center gap-2">
               <span className="flex size-7 items-center justify-center rounded bg-accent/[0.1] text-accent">
                 {result.mode === "gemini" ? (
@@ -292,7 +292,7 @@ export function AskYourSite({
             <p className="text-xs font-semibold uppercase tracking-wider text-muted">
               Question: &ldquo;{result.question}&rdquo;
             </p>
-            <div className="whitespace-pre-line rounded-md border border-white/[0.06] bg-[#121c24] p-4 text-sm leading-6 text-foreground">
+            <div className="whitespace-pre-line rounded-md border border-outline-variant/40 bg-surface-container-low p-4 text-sm leading-6 text-foreground">
               {result.answer}
             </div>
 
@@ -352,7 +352,7 @@ export function AskYourSite({
                 ))}
               </ul>
             ) : (
-              <p className="rounded-md border border-white/[0.05] bg-[#121c24] p-4 text-xs leading-5 text-muted">
+              <p className="rounded-md border border-outline-variant/35 bg-surface-container-low p-4 text-xs leading-5 text-muted">
                 Not found in site records. No matching updates or attached
                 evidence supported this question.
               </p>

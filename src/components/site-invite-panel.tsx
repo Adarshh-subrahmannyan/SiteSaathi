@@ -31,7 +31,7 @@ export function SiteInvitePanel({
   }
 
   return (
-    <section className="space-y-4 rounded-lg border border-white/[0.07] bg-surface p-5 sm:p-6">
+    <section className="space-y-4 rounded-lg border border-outline-variant/45 bg-surface p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="flex items-center gap-2 text-base font-semibold text-foreground">
@@ -74,7 +74,7 @@ export function SiteInvitePanel({
         <ul className="space-y-2">
           {invites.map((invite) => (
             <li
-              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/[0.08] bg-elevated px-3.5 py-2.5"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-outline-variant/45 bg-elevated px-3.5 py-2.5"
               key={invite.id}
             >
               <div className="flex flex-wrap items-center gap-2.5">

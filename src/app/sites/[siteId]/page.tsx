@@ -66,15 +66,15 @@ export default async function SitePage({
           Home overview
         </Link>
 
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <header className="rounded-xl border border-outline-variant/45 bg-surface p-5 sm:p-6 shadow-xs flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
               Site timeline
             </p>
-            <h1 className="mt-2 break-words text-2xl font-semibold tracking-[-0.03em] text-foreground sm:text-3xl">
+            <h1 className="mt-1.5 break-words font-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               {site.name}
             </h1>
-            <p className="mt-2 text-sm text-muted">
+            <p className="mt-1.5 text-sm text-muted">
               Created {new Date(site.created_at).toLocaleDateString()}
               {" · "}Creator{" "}
               {site.created_by === user.id ? "you" : "organization member"}
@@ -82,21 +82,21 @@ export default async function SitePage({
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
-              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md border border-white/[0.1] px-4 text-sm font-semibold text-foreground hover:bg-white/[0.05]"
+              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-outline-variant/60 bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container"
               href={`/sites/${site.id}/ask`}
             >
               <MessageCircleQuestion aria-hidden="true" size={16} />
               Ask your site
             </Link>
             <Link
-              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md border border-white/[0.1] px-4 text-sm font-semibold text-foreground hover:bg-white/[0.05]"
+              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg border border-outline-variant/60 bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container"
               href={`/sites/${site.id}/updates/new`}
             >
               <Plus aria-hidden="true" size={16} />
               Add daily update
             </Link>
             <Link
-              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-[#10231d] transition-colors hover:bg-[#8de2c2] motion-safe:active:scale-[0.97]"
+              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container motion-safe:active:scale-[0.98]"
               href={`/sites/${site.id}/voice`}
             >
               <Mic aria-hidden="true" size={16} />
@@ -106,9 +106,9 @@ export default async function SitePage({
         </header>
 
         {candidates.length > 0 && (
-          <section className="space-y-3 rounded-lg border border-warning/25 bg-warning/[0.05] p-5">
+          <section className="space-y-3 rounded-xl border border-outline-variant/60 bg-surface-container-low p-5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold text-warning">
+              <h2 className="text-sm font-semibold text-foreground">
                 Voice updates awaiting review ({candidates.length})
               </h2>
               <StatusBadge status="pending_review" />
@@ -117,7 +117,7 @@ export default async function SitePage({
               {candidates.map((candidate) => (
                 <li key={candidate.id}>
                   <Link
-                    className="inline-flex flex-wrap items-center gap-2 text-sm font-medium text-foreground underline-offset-4 hover:text-accent hover:underline"
+                    className="inline-flex flex-wrap items-center gap-2 text-sm font-medium text-foreground underline-offset-4 hover:text-primary hover:underline"
                     href={`/sites/${site.id}/voice/${candidate.id}`}
                   >
                     <Badge variant="outline">

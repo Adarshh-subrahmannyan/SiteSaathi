@@ -187,7 +187,7 @@ export function UpdateStatusForm({
   return (
     <form
       action={action}
-      className="mt-4 grid gap-2 border-t border-white/[0.06] pt-3 sm:grid-cols-[160px_1fr_auto]"
+      className="mt-4 grid gap-2 border-t border-outline-variant/40 pt-3 sm:grid-cols-[160px_1fr_auto]"
     >
       <input name="event_id" type="hidden" value={eventId} />
       <input name="site_id" type="hidden" value={siteId} />

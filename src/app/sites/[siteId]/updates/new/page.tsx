@@ -50,7 +50,7 @@ export default async function NewSiteUpdatePage({
             reported until a site manager reviews it.
           </p>
         </header>
-        <section className="rounded-lg border border-white/[0.07] bg-surface p-5 sm:p-7">
+        <section className="rounded-lg border border-outline-variant/45 bg-surface p-5 sm:p-7">
           <CreateSiteUpdateForm site={site} />
         </section>
       </div>

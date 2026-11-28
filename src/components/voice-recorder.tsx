@@ -429,7 +429,7 @@ export function VoiceRecorder({
   const isProcessing = phase === "processing";
 
   return (
-    <section className="space-y-5 rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-7">
+    <section className="space-y-5 rounded-lg border border-outline-variant/45 bg-surface p-5 sm:p-7">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-foreground">
@@ -451,7 +451,7 @@ export function VoiceRecorder({
         </Badge>
       </div>
 
-      <label className="flex items-start gap-3 rounded-md border border-white/[0.08] bg-elevated p-3.5 text-sm leading-6 text-muted">
+      <label className="flex items-start gap-3 rounded-md border border-outline-variant/45 bg-elevated p-3.5 text-sm leading-6 text-muted">
         <input
           checked={consented}
           className="mt-1 size-4 shrink-0 accent-accent"
@@ -480,7 +480,7 @@ export function VoiceRecorder({
         {phase === "success" && preview ? (
           <motion.div
             animate={{ opacity: 1, y: 0 }}
-            className="space-y-4 rounded-lg border border-accent/30 bg-[#121c24] p-4 sm:p-5"
+            className="space-y-4 rounded-lg border border-accent/30 bg-surface-container-low p-4 sm:p-5"
             exit={{ opacity: 0 }}
             initial={{ opacity: 0, y: 8 }}
             key="success-panel"
@@ -495,7 +495,7 @@ export function VoiceRecorder({
             </div>
 
             {preview.transcript && (
-              <blockquote className="rounded-md border border-white/[0.08] bg-surface p-3.5 text-sm leading-6 text-foreground">
+              <blockquote className="rounded-md border border-outline-variant/45 bg-surface p-3.5 text-sm leading-6 text-foreground">
                 {preview.transcript}
               </blockquote>
             )}
@@ -539,11 +539,11 @@ export function VoiceRecorder({
             transition={{ duration: 0.16 }}
           >
             {/* Waveform & live indicator */}
-            <div className="overflow-hidden rounded-md border border-white/[0.08] bg-elevated px-4 py-3">
+            <div className="overflow-hidden rounded-md border border-outline-variant/45 bg-elevated px-4 py-3">
               <Waveform active={isRecording} analyser={analyser} />
 
               {isRecording && (
-                <div className="mt-2 flex items-center justify-between border-t border-white/[0.06] pt-2">
+                <div className="mt-2 flex items-center justify-between border-t border-outline-variant/40 pt-2">
                   <div className="flex items-center gap-2">
                     <span
                       aria-hidden="true"
@@ -566,7 +566,7 @@ export function VoiceRecorder({
               {isProcessing && (
                 <div
                   aria-live="polite"
-                  className="mt-2 space-y-2 border-t border-white/[0.06] pt-2.5"
+                  className="mt-2 space-y-2 border-t border-outline-variant/40 pt-2.5"
                   role="status"
                 >
                   <div className="flex items-center gap-2 text-xs font-medium text-info">

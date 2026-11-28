@@ -30,27 +30,27 @@ const statusConfig: Record<
   reported: {
     label: "Reported",
     icon: Clock,
-    className: "border border-info/55 bg-transparent text-info",
+    className: "border border-outline/60 bg-transparent text-muted",
   },
   documented: {
     label: "Documented",
     icon: Paperclip,
-    className: "border border-info/30 bg-info/[0.16] text-info",
+    className: "border border-outline-variant bg-surface-container-highest text-foreground",
   },
   confirmed: {
     label: "Confirmed",
     icon: Check,
-    className: "border border-accent bg-accent text-[#10231d]",
+    className: "border border-white bg-white text-[#12131a]",
   },
   disputed: {
     label: "Disputed",
     icon: AlertTriangle,
-    className: "border border-danger bg-danger text-[#101820]",
+    className: "border border-white/80 bg-white/10 text-white",
   },
   pending_review: {
     label: "Needs review",
     icon: Clock,
-    className: "border border-warning/40 bg-warning/[0.12] text-warning",
+    className: "border border-white/35 bg-surface-container-high text-foreground",
   },
 };
 
@@ -68,7 +68,7 @@ export function StatusBadge({
   const Icon = entry.icon;
 
   const badgeClasses = cn(
-    "inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold leading-5 whitespace-nowrap",
+    "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider leading-5 whitespace-nowrap",
     entry.className,
     className,
   );

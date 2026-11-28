@@ -4,23 +4,26 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-45 motion-safe:active:scale-[0.97]",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-45 motion-safe:active:scale-[0.97]",
   {
     variants: {
       variant: {
-        default: "bg-accent text-[#10231d] hover:bg-[#8de2c2]",
+        default:
+          "bg-primary text-[#12131a] shadow-sm hover:bg-primary-container",
         secondary:
-          "border border-white/[0.1] bg-elevated text-foreground hover:border-white/[0.2] hover:bg-white/[0.06]",
+          "border border-outline-variant/60 bg-surface-container-high text-foreground hover:bg-surface-container-highest",
         outline:
-          "border border-white/[0.12] bg-transparent text-foreground hover:bg-white/[0.05]",
-        ghost: "text-muted hover:bg-white/[0.05] hover:text-foreground",
-        danger: "bg-danger text-[#101820] hover:bg-danger/90 focus-visible:outline-danger",
+          "border border-outline-variant bg-transparent text-foreground hover:bg-surface-container-high",
+        ghost:
+          "text-muted hover:bg-surface-container-high hover:text-foreground",
+        danger:
+          "bg-error-container text-on-error-container shadow-sm hover:bg-error-container/90 focus-visible:outline-danger",
         "danger-outline":
-          "border border-danger/35 bg-transparent text-danger hover:bg-danger/[0.08] focus-visible:outline-danger",
+          "border border-danger/45 bg-transparent text-danger hover:bg-error-container/30 focus-visible:outline-danger",
       },
       size: {
         default: "min-h-11 px-4 py-2",
-        sm: "min-h-9 rounded-md px-3 text-xs",
+        sm: "min-h-9 rounded-lg px-3 text-xs",
         lg: "min-h-12 px-5 text-sm",
         icon: "size-11",
       },

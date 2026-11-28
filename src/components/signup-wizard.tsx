@@ -156,7 +156,7 @@ function RoleCard({
       className={`flex w-full items-start gap-4 rounded-lg border p-4 text-left transition-colors motion-safe:active:scale-[0.98] ${
         selected
           ? "border-accent/60 bg-accent/[0.08] ring-2 ring-accent/20"
-          : "border-white/[0.1] bg-elevated hover:border-white/[0.2] hover:bg-white/[0.04]"
+          : "border-outline-variant/65 bg-elevated hover:border-primary/40 hover:bg-surface-container-low"
       }`}
       onClick={onClick}
       type="button"
@@ -165,7 +165,7 @@ function RoleCard({
         className={`mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-md border ${
           selected
             ? "border-accent/30 bg-accent/[0.15] text-accent"
-            : "border-white/[0.1] bg-surface text-muted"
+            : "border-outline-variant/65 bg-surface text-muted"
         }`}
       >
         <Icon aria-hidden="true" size={19} strokeWidth={1.8} />
@@ -291,7 +291,7 @@ export function SignupWizard({ configured }: { configured: boolean }) {
       : null;
 
   return (
-    <div className="w-full max-w-[460px] rounded-lg border border-white/[0.08] bg-surface p-5 sm:p-7 pb-24 sm:pb-7 shadow-xl shadow-black/10">
+    <div className="w-full max-w-[460px] rounded-lg border border-outline-variant/45 bg-surface p-5 sm:p-7 pb-24 sm:pb-7 shadow-xl shadow-slate-900/10">
       <div className="mb-5">
         <h1 className="text-xl font-semibold tracking-[-0.025em] text-foreground">
           Create your account
@@ -556,7 +556,7 @@ export function SignupWizard({ configured }: { configured: boolean }) {
                   className={`rounded-lg border p-3.5 text-left transition-colors ${
                     wizard.siteAction === "create"
                       ? "border-accent/60 bg-accent/[0.08] text-foreground ring-2 ring-accent/20"
-                      : "border-white/[0.1] bg-elevated text-muted hover:border-white/[0.2]"
+                      : "border-outline-variant/65 bg-elevated text-muted hover:border-primary/40"
                   }`}
                   onClick={() => {
                     patch({ siteAction: "create" });
@@ -586,7 +586,7 @@ export function SignupWizard({ configured }: { configured: boolean }) {
                   className={`rounded-lg border p-3.5 text-left transition-colors ${
                     wizard.siteAction === "join"
                       ? "border-accent/60 bg-accent/[0.08] text-foreground ring-2 ring-accent/20"
-                      : "border-white/[0.1] bg-elevated text-muted hover:border-white/[0.2]"
+                      : "border-outline-variant/65 bg-elevated text-muted hover:border-primary/40"
                   }`}
                   onClick={() => {
                     patch({ siteAction: "join" });
@@ -679,7 +679,7 @@ export function SignupWizard({ configured }: { configured: boolean }) {
                 className={`w-full rounded-md border px-3 py-2 text-xs font-medium transition-colors ${
                   wizard.siteAction === "later"
                     ? "border-accent/50 bg-accent/[0.08] text-accent"
-                    : "border-white/[0.08] bg-transparent text-muted hover:text-foreground"
+                    : "border-outline-variant/45 bg-transparent text-muted hover:text-foreground"
                 }`}
                 onClick={() => {
                   patch({ siteAction: "later" });
@@ -724,7 +724,7 @@ export function SignupWizard({ configured }: { configured: boolean }) {
         </AnimatePresence>
       </div>
 
-      <div className="mt-5 border-t border-white/[0.07] pt-4">
+      <div className="mt-5 border-t border-outline-variant/45 pt-4">
         <p className="text-center text-sm text-muted">
           Already have an account?{" "}
           <Link

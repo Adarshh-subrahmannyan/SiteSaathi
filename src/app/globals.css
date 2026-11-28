@@ -2,18 +2,41 @@
 
 :root {
   color-scheme: dark;
-  --background: #101820;
-  --surface: #18232d;
-  --elevated: #202e39;
-  --foreground: #f4f7f9;
-  --muted: #a8b5bf;
-  --accent: #72d6b0;
-  --info: #7fb7e8;
-  --warning: #e8b86d;
-  --danger: #e47d7d;
+  /* ── Stitch Charcoal Monochrome Design Tokens ── */
+  --background: #12131a;
+  --surface: #1e1f26;
+  --elevated: #292931;
+  --foreground: #e3e1ec;
+  --muted: #c4c7c8;
+  --accent: #ffffff;
+  --primary: #ffffff;
+  --primary-container: #e2e2e2;
+  --primary-fixed: #e2e2e2;
+  --secondary: #c8c6c9;
+  --secondary-container: #47464a;
+  --tertiary: #ffffff;
+  --tertiary-container: #e2e2e2;
+  --surface-container-lowest: #0d0e15;
+  --surface-container-low: #1a1b22;
+  --surface-container: #1e1f26;
+  --surface-container-high: #292931;
+  --surface-container-highest: #33343c;
+  --outline: #8e9192;
+  --outline-variant: #444748;
+  --info: #c8c6c9;
+  --warning: #e2e2e2;
+  --danger: #ffb4ab;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
   --font-site:
     "Inter", "Noto Sans Malayalam", "Noto Sans Devanagari", ui-sans-serif,
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-headline:
+    "Plus Jakarta Sans", "Inter", "Noto Sans Malayalam", "Noto Sans Devanagari",
+    ui-sans-serif, system-ui, sans-serif;
+  --font-mono-code:
+    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    monospace;
 }
 
 @theme inline {
@@ -23,10 +46,28 @@
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-primary: var(--primary);
+  --color-primary-container: var(--primary-container);
+  --color-primary-fixed: var(--primary-fixed);
+  --color-secondary: var(--secondary);
+  --color-secondary-container: var(--secondary-container);
+  --color-tertiary: var(--tertiary);
+  --color-tertiary-container: var(--tertiary-container);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
   --color-info: var(--info);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-error-container: var(--error-container);
+  --color-on-error-container: var(--on-error-container);
   --font-sans: var(--font-site);
+  --font-display: var(--font-headline);
+  --font-mono: var(--font-mono-code);
 }
 
 * {
@@ -55,8 +96,8 @@ summary {
 }
 
 ::selection {
-  background: rgb(114 214 176 / 28%);
-  color: var(--foreground);
+  background: rgb(255 255 255 / 22%);
+  color: #ffffff;
 }
 
 /* Native <dialog> scroll containment (prevents page scroll behind modal) */
@@ -73,12 +114,12 @@ dialog::backdrop {
 input:user-invalid,
 textarea:user-invalid,
 select:user-invalid {
-  border-color: rgb(228 125 125 / 70%);
+  border-color: rgb(255 180 171 / 65%);
 }
 
 /* Visible focus rings */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -104,6 +145,50 @@ select:user-invalid {
   }
 }
 
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    translate: 20px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes slide-out-right {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 20px 0;
+  }
+}
+
+@keyframes toast-slide-in {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes toast-slide-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+  }
+  to {
+    opacity: 0;
+    translate: 0 20px;
+  }
+}
+
 @keyframes record-pulse {
   0%,
   100% {
@@ -120,6 +205,18 @@ select:user-invalid {
   }
   .animate-fade-in {
     animation: fade-in 150ms ease-out both;
+  }
+  .animate-slide-in-right {
+    animation: slide-in-right 300ms ease-out both;
+  }
+  .animate-slide-out-right {
+    animation: slide-out-right 250ms ease-in both;
+  }
+  .animate-toast-slide-in {
+    animation: toast-slide-in 300ms ease-out both;
+  }
+  .animate-toast-slide-out {
+    animation: toast-slide-out 250ms ease-in both;
   }
   .animate-record-pulse {
     animation: record-pulse 1.2s ease-in-out infinite;

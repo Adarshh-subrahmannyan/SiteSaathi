@@ -87,7 +87,7 @@ export function SiteTimeline({
 
   if (events.length === 0) {
     return (
-      <div className="rounded-lg border border-white/[0.07] bg-surface p-6">
+      <div className="rounded-xl border border-outline-variant/45 bg-surface p-6 shadow-xs">
         <h2 className="text-sm font-semibold text-foreground">
           No updates recorded yet
         </h2>
@@ -103,10 +103,10 @@ export function SiteTimeline({
     <div className="space-y-4">
       {/* Timeline filters (date, event type, author, status) */}
       <search aria-label="Filter timeline updates">
-        <div className="rounded-lg border border-white/[0.08] bg-surface p-4">
+        <div className="rounded-xl border border-outline-variant/45 bg-surface p-4 shadow-xs">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
-              <Filter aria-hidden="true" size={13} />
+              <Filter aria-hidden="true" size={13} className="text-primary" />
               Filter updates ({filteredEvents.length} of {events.length})
             </div>
             {hasActiveFilters && (
@@ -196,7 +196,7 @@ export function SiteTimeline({
       </search>
 
       {filteredEvents.length === 0 ? (
-        <div className="rounded-lg border border-white/[0.07] bg-surface p-6 text-center">
+        <div className="rounded-xl border border-outline-variant/45 bg-surface p-6 text-center shadow-xs">
           <p className="text-sm text-muted">
             No timeline updates match the active filters.
           </p>
@@ -215,23 +215,38 @@ export function SiteTimeline({
             const changeKey = animatedChanges[event.id];
             const isHighlighted = highlightedEventId === event.id;
             const shouldAnimate = Boolean(changeKey) || isHighlighted;
+            const dotClass =
+              event.status === "confirmed"
+                ? "bg-white"
+                : event.status === "disputed"
+                  ? "border-2 border-white bg-background"
+                  : event.status === "documented"
+                    ? "bg-secondary"
+                    : "border-2 border-outline bg-background";
 
             return (
               <li
-                className={`rounded-lg border bg-surface p-5 sm:p-6 transition-colors ${
-                  isHighlighted
-                    ? "border-accent/45 ring-1 ring-accent/25"
-                    : "border-white/[0.08]"
-                }`}
+                className="flex gap-3 sm:gap-4"
                 id={`event-${event.id}`}
                 key={event.id}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-col items-center pt-5 shrink-0 w-4">
+                  <span className={`size-2.5 rounded-full shrink-0 ${dotClass}`} />
+                  <div className="w-0.5 flex-1 bg-surface-container-highest mt-2 rounded-full" />
+                </div>
+                <div
+                  className={`flex-1 min-w-0 rounded-xl border bg-surface p-5 sm:p-6 shadow-sm transition-all ${
+                    isHighlighted
+                      ? "border-white ring-1 ring-white/30"
+                      : "border-outline-variant/45 hover:border-outline-variant"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       {showSiteName && (
                         <Link
-                          className="text-xs font-semibold text-accent hover:underline"
+                          className="text-xs font-semibold text-primary hover:underline"
                           href={`/sites/${event.site_id}`}
                         >
                           {event.siteName}
@@ -241,7 +256,7 @@ export function SiteTimeline({
                         {formatEventTypeLabel(event.event_type)}
                       </Badge>
                     </div>
-                    <h3 className="break-words text-base font-semibold text-foreground">
+                    <h3 className="break-words font-display text-base font-semibold text-foreground">
                       {event.title}
                     </h3>
                   </div>
@@ -259,7 +274,7 @@ export function SiteTimeline({
 
                 {event.evidence.length > 0 && (
                   <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-xs font-medium text-info">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
                       <Paperclip aria-hidden="true" size={13} />
                       {event.evidence.length}{" "}
                       {event.evidence.length === 1
@@ -269,7 +284,7 @@ export function SiteTimeline({
                     </span>
                     {event.evidence.map((ev) => (
                       <Link
-                        className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-elevated px-2 py-0.5 text-xs text-foreground transition-colors hover:border-info/40 hover:text-info"
+                        className="inline-flex items-center gap-1 rounded-lg border border-outline-variant/50 bg-surface-container-low px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
                         href={`/api/evidence/${ev.id}`}
                         key={ev.id}
                         rel="noreferrer"
@@ -283,7 +298,7 @@ export function SiteTimeline({
                   </div>
                 )}
 
-                <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-white/[0.07] pt-3 text-xs text-muted">
+                <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 border-t border-outline-variant/35 pt-3 text-xs text-muted">
                   <span className="inline-flex items-center gap-1">
                     <Calendar aria-hidden="true" size={12} />
                     Work date{" "}
@@ -303,17 +318,17 @@ export function SiteTimeline({
                 </div>
 
                 {event.history.length > 0 && (
-                  <details className="mt-4 border-t border-white/[0.07] pt-3">
-                    <summary className="cursor-pointer text-xs font-medium text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent/70">
+                  <details className="mt-4 border-t border-outline-variant/35 pt-3">
+                    <summary className="cursor-pointer text-xs font-semibold text-muted outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary-container/70">
                       Status history ({event.history.length})
                     </summary>
                     <ol className="mt-3 space-y-3">
                       {event.history.map((entry) => (
                         <li
-                          className="border-l border-white/[0.12] pl-3"
+                          className="border-l-2 border-outline-variant/60 pl-3"
                           key={entry.id}
                         >
-                          <p className="text-xs text-foreground">
+                          <p className="text-xs font-medium text-foreground">
                             {formatStatusLabel(entry.from_status)}{" "}
                             <span aria-hidden="true">&rarr;</span>{" "}
                             {formatStatusLabel(entry.to_status)}
@@ -322,7 +337,7 @@ export function SiteTimeline({
                               ? "you"
                               : "site manager"}
                           </p>
-                          <p className="mt-1 text-xs text-muted">
+                          <p className="mt-0.5 text-xs text-muted">
                             {new Date(entry.changed_at).toLocaleString()}
                             {entry.note ? ` · ${entry.note}` : ""}
                           </p>
@@ -345,6 +360,7 @@ export function SiteTimeline({
                     status={event.status}
                   />
                 )}
+                </div>
               </li>
             );
           })}

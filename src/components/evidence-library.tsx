@@ -88,7 +88,7 @@ export function EvidenceLibrary({
 
   if (evidence.length === 0) {
     return (
-      <p className="rounded-md border border-white/[0.07] bg-surface p-4 text-sm leading-6 text-muted">
+      <p className="rounded-md border border-outline-variant/45 bg-surface p-4 text-sm leading-6 text-muted">
         No photos, audio recordings, delivery slips, or documents have been
         added yet.
       </p>
@@ -110,8 +110,8 @@ export function EvidenceLibrary({
                 aria-pressed={active}
                 className={`min-h-9 rounded-md px-3 text-xs font-semibold transition-colors ${
                   active
-                    ? "bg-accent text-[#10231d]"
-                    : "border border-white/[0.08] bg-elevated text-muted hover:border-white/[0.16] hover:text-foreground"
+                    ? "bg-white text-[#12131a]"
+                    : "border border-outline-variant/45 bg-elevated text-muted hover:border-primary/40 hover:text-foreground"
                 }`}
                 key={option.value}
                 onClick={() => setFilter(option.value)}
@@ -125,7 +125,7 @@ export function EvidenceLibrary({
       )}
 
       {filtered.length === 0 ? (
-        <div className="rounded-lg border border-white/[0.07] bg-surface p-6 text-center">
+        <div className="rounded-lg border border-outline-variant/45 bg-surface p-6 text-center">
           <p className="text-sm text-muted">
             No {FILTER_OPTIONS.find((o) => o.value === filter)?.label.toLowerCase()}{" "}
             found.
@@ -153,13 +153,13 @@ export function EvidenceLibrary({
 
             return (
               <li
-                className="flex flex-col overflow-hidden rounded-lg border border-white/[0.08] bg-surface"
+                className="flex flex-col overflow-hidden rounded-lg border border-outline-variant/45 bg-surface"
                 key={item.id}
               >
                 {isImage ? (
                   <button
                     aria-label={`Preview ${item.file_name}`}
-                    className="group relative block w-full bg-[#111b23] text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
+                    className="group relative block w-full bg-surface-container-low text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
                     onClick={() => setPreviewItem(item)}
                     type="button"
                   >
@@ -173,7 +173,7 @@ export function EvidenceLibrary({
                     />
                   </button>
                 ) : isAudio ? (
-                  <div className="flex h-44 flex-col justify-between bg-[#111b23] p-4">
+                  <div className="flex h-44 flex-col justify-between bg-surface-container-low p-4">
                     <div className="flex items-center gap-2 text-xs font-semibold text-info">
                       <FileAudio aria-hidden="true" size={16} />
                       Voice recording
@@ -193,7 +193,7 @@ export function EvidenceLibrary({
                 ) : (
                   <button
                     aria-label={`Preview ${item.file_name}`}
-                    className="flex h-44 w-full flex-col items-center justify-center gap-2 bg-[#111b23] px-4 text-center text-sm font-medium text-muted transition-colors hover:text-foreground"
+                    className="flex h-44 w-full flex-col items-center justify-center gap-2 bg-surface-container-low px-4 text-center text-sm font-medium text-muted transition-colors hover:text-foreground"
                     onClick={() => setPreviewItem(item)}
                     type="button"
                   >
@@ -234,7 +234,7 @@ export function EvidenceLibrary({
                     </p>
 
                     {item.linkedEvent && (
-                      <div className="rounded-md border border-white/[0.06] bg-elevated p-2.5">
+                      <div className="rounded-md border border-outline-variant/40 bg-elevated p-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <Link
                             className="min-w-0 flex-1 truncate text-xs font-medium text-foreground hover:text-accent hover:underline"
@@ -248,7 +248,7 @@ export function EvidenceLibrary({
                     )}
                   </div>
 
-                  <div className="flex items-center justify-end gap-3 border-t border-white/[0.06] pt-3 text-xs">
+                  <div className="flex items-center justify-end gap-3 border-t border-outline-variant/40 pt-3 text-xs">
                     <button
                       className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
                       onClick={() => setPreviewItem(item)}
@@ -289,7 +289,7 @@ export function EvidenceLibrary({
             {previewItem.mime_type.startsWith("image/") && (
               <Image
                 alt={`Evidence preview: ${previewItem.file_name}`}
-                className="max-h-[65dvh] w-full rounded-md bg-[#111b23] object-contain"
+                className="max-h-[65dvh] w-full rounded-md bg-surface-container-low object-contain"
                 height={600}
                 src={previewItem.signedUrl}
                 unoptimized
@@ -298,7 +298,7 @@ export function EvidenceLibrary({
             )}
 
             {previewItem.mime_type.startsWith("audio/") && (
-              <div className="rounded-md border border-white/[0.08] bg-[#111b23] p-5">
+              <div className="rounded-md border border-outline-variant/45 bg-surface-container-low p-5">
                 <audio
                   className="w-full"
                   controls
@@ -312,13 +312,13 @@ export function EvidenceLibrary({
 
             {previewItem.mime_type === "application/pdf" && (
               <iframe
-                className="h-[65dvh] w-full rounded-md border border-white/[0.08] bg-[#111b23]"
+                className="h-[65dvh] w-full rounded-md border border-outline-variant/45 bg-surface-container-low"
                 src={`/api/evidence/${previewItem.id}`}
                 title={previewItem.file_name}
               />
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-outline-variant/45 pt-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="default">
                   <CategoryIcon category={previewItem.category} />

@@ -35,7 +35,7 @@ export default async function GlobalAskPage({
             </p>
           </header>
 
-          <section className="rounded-lg border border-white/[0.08] bg-surface p-8 text-center">
+          <section className="rounded-lg border border-outline-variant/45 bg-surface p-8 text-center">
             <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-white/[0.06] text-muted">
               <Building2 size={24} />
             </span>
@@ -47,7 +47,7 @@ export default async function GlobalAskPage({
               site history.
             </p>
             <Link
-              className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-[#10231d] hover:bg-[#8de2c2]"
+              className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-[#10231d] hover:bg-primary-container"
               href="/sites/new"
             >
               <Plus size={16} />
@@ -97,7 +97,7 @@ export default async function GlobalAskPage({
               <div className="flex flex-wrap gap-1.5">
                 {sites.map((site) => (
                   <Link
-                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${site.id === selectedSite.id ? "bg-accent text-[#10231d]" : "border border-white/[0.08] bg-elevated text-muted hover:text-foreground"}`}
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${site.id === selectedSite.id ? "bg-white text-[#12131a]" : "border border-outline-variant/45 bg-elevated text-muted hover:text-foreground"}`}
                     href={`/ask?siteId=${site.id}`}
                     key={site.id}
                   >

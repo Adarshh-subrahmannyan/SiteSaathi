@@ -18,13 +18,16 @@ test("login page loads on mobile without config error", async ({ page }) => {
   ).toBeVisible();
 
   // Primary action full-width (mobile design requirement)
-  const submit = page.getByRole("button", { name: /sign in/i });
+  const submit = page.getByRole("button", { name: /login/i });
   await expect(submit).toBeVisible();
 
   // Mobile branding + logo visible
   await expect(
     page.locator('text=SiteSaathi').filter({ visible: true }).first()
   ).toBeVisible();
+
+  // Google auth button present (shows toast when clicked)
+  await expect(page.getByRole("button", { name: /continue with google/i })).toBeVisible();
 });
 
 test("signup page loads on mobile without config error", async ({ page }) => {
@@ -36,10 +39,28 @@ test("signup page loads on mobile without config error", async ({ page }) => {
   ).not.toBeVisible();
 
   await expect(page.getByLabel(/email/i)).toBeVisible();
-  await expect(
-    page.getByRole("textbox", { name: /password/i })
-  ).toBeVisible();
+  await expect(page.getByLabel(/create password/i)).toBeVisible();
   await expect(page.getByText(/Create your account/i)).toBeVisible();
+
+  // Confirm password field
+  await expect(page.getByLabel(/confirm password/i)).toBeVisible();
+
+  // Google auth button present
+  await expect(page.getByRole("button", { name: /continue with google/i })).toBeVisible();
+});
+
+test("google button shows not-implemented toast on mobile", async ({ page }) => {
+  await page.goto("/auth/login");
+  await page.getByRole("button", { name: /continue with google/i }).click();
+  await expect(page.getByText(/Google authentication is not implemented yet/)).toBeVisible();
+});
+
+test("welcome page loads on mobile", async ({ page }) => {
+  await page.goto("/welcome");
+  await expect(page).toHaveURL(/.*\/welcome/);
+
+  await expect(page.getByText(/Welcome to SiteSaathi/i)).toBeVisible();
+  await expect(page.getByRole("link", { name: /start/i })).toBeVisible();
 });
 
 test("mobile layout uses single column and full-width actions", async ({ page }) => {
@@ -48,9 +69,15 @@ test("mobile layout uses single column and full-width actions", async ({ page })
   const form = page.locator("form");
   await expect(form).toBeVisible();
 
-  // Logo centered on mobile (lg:hidden branding panel)
-  await expect(page.getByText(/Site memory, made clear\./).first()).toBeVisible();
+  // Logo centered on mobile
+  await expect(
+    page.locator('text=SiteSaathi').filter({ visible: true }).first()
+  ).toBeVisible();
 
-  // Private note present
-  await expect(page.getByText(/Site records are private/i)).toBeVisible();
+  // Submit button is full width on mobile
+  const submit = page.getByRole("button", { name: /login/i });
+  await expect(submit).toBeVisible();
+
+  // Back arrow present
+  await expect(page.getByRole("link", { name: /back/i })).toBeVisible();
 });

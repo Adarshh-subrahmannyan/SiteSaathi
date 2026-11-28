@@ -35,7 +35,7 @@ export default async function NewSitePage() {
             and creation time are recorded automatically.
           </p>
         </header>
-        <section className="rounded-lg border border-white/[0.07] bg-surface p-5 sm:p-7">
+        <section className="rounded-lg border border-outline-variant/45 bg-surface p-5 sm:p-7">
           <CreateSiteForm organizations={organizations} />
         </section>
       </div>

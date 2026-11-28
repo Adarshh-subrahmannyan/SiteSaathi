@@ -87,14 +87,14 @@ export function ModalDialog({
       aria-describedby={description ? descId : undefined}
       aria-labelledby={titleId}
       className={cn(
-        "m-auto max-h-[90dvh] w-[min(92vw,760px)] overflow-hidden rounded-lg border border-white/[0.12] bg-surface p-0 text-foreground shadow-2xl shadow-black/50 backdrop:bg-[#080d12]/80 backdrop:backdrop-blur-xs",
+        "m-auto max-h-[90dvh] w-[min(92vw,760px)] overflow-hidden rounded-xl border border-outline-variant/60 bg-surface p-0 text-foreground shadow-[0_20px_45px_-12px_rgba(11,28,48,0.16)] backdrop:bg-[#0b1c30]/35 backdrop:backdrop-blur-xs",
         className,
       )}
       onClose={handleClose}
       ref={dialogRef}
       {...({ closedby: "any" } as Record<string, unknown>)}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] px-5 py-4">
+      <div className="flex items-start justify-between gap-4 border-b border-outline-variant/40 bg-surface-container-low/60 px-5 py-4">
         <div className="min-w-0">
           <h1
             className="truncate text-base font-semibold text-foreground"

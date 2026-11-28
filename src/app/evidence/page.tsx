@@ -46,7 +46,7 @@ export default async function GlobalEvidencePage({
           </div>
           {(activeSite ?? sites[0]) && (
             <Link
-              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-[#10231d] transition-colors hover:bg-[#8de2c2] motion-safe:active:scale-[0.97]"
+              className="inline-flex min-h-11 w-fit items-center gap-2 rounded-md bg-accent px-4 text-sm font-semibold text-[#10231d] transition-colors hover:bg-primary-container motion-safe:active:scale-[0.97]"
               href={`/sites/${(activeSite ?? sites[0]).id}#evidence`}
             >
               <Plus aria-hidden="true" size={16} />
@@ -61,8 +61,8 @@ export default async function GlobalEvidencePage({
             <Link
               className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                 !requestedSiteId
-                  ? "bg-accent text-[#10231d]"
-                  : "border border-white/[0.08] bg-elevated text-muted hover:text-foreground"
+                  ? "bg-white text-[#12131a]"
+                  : "border border-outline-variant/45 bg-elevated text-muted hover:text-foreground"
               }`}
               href="/evidence"
             >
@@ -76,8 +76,8 @@ export default async function GlobalEvidencePage({
                 <Link
                   className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
                     site.id === requestedSiteId
-                      ? "bg-accent text-[#10231d]"
-                      : "border border-white/[0.08] bg-elevated text-muted hover:text-foreground"
+                      ? "bg-white text-[#12131a]"
+                      : "border border-outline-variant/45 bg-elevated text-muted hover:text-foreground"
                   }`}
                   href={`/evidence?siteId=${site.id}`}
                   key={site.id}
@@ -90,7 +90,7 @@ export default async function GlobalEvidencePage({
         )}
 
         {filteredEvidence.length === 0 ? (
-          <section className="rounded-lg border border-white/[0.07] bg-surface p-8 text-center">
+          <section className="rounded-lg border border-outline-variant/45 bg-surface p-8 text-center">
             <span className="mx-auto flex size-12 items-center justify-center rounded-full bg-white/[0.06] text-muted">
               <FileImage aria-hidden="true" size={24} />
             </span>
@@ -103,7 +103,7 @@ export default async function GlobalEvidencePage({
             </p>
             {(activeSite ?? sites[0]) && (
               <Link
-                className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-md border border-white/[0.1] px-4 text-sm font-semibold text-foreground hover:bg-white/[0.05]"
+                className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-md border border-outline-variant/65 px-4 text-sm font-semibold text-foreground hover:bg-surface-container-low"
                 href={`/sites/${(activeSite ?? sites[0]).id}#evidence`}
               >
                 Go to {(activeSite ?? sites[0]).name}
