@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MessageCircleQuestion, Mic, Plus } from "lucide-react";
+import { CaptureTrigger } from "@/components/capture-trigger";
 import { EvidenceLibrary } from "@/components/evidence-library";
 import { EvidenceUploader } from "@/components/evidence-uploader";
 import { SiteInvitePanel } from "@/components/site-invite-panel";
@@ -95,13 +96,14 @@ export default async function SitePage({
               <Plus aria-hidden="true" size={16} />
               Add daily update
             </Link>
-            <Link
+            <CaptureTrigger
               className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container motion-safe:active:scale-[0.98]"
-              href={`/sites/${site.id}/voice`}
+              siteId={site.id}
+              siteName={site.name}
             >
               <Mic aria-hidden="true" size={16} />
-              Record site update
-            </Link>
+              I have permission — start recording
+            </CaptureTrigger>
           </div>
         </header>
 

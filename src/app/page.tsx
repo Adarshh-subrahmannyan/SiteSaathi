@@ -15,6 +15,8 @@ import {
 import type { LucideIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { CaptureTrigger } from "@/components/capture-trigger";
+import { InlineReportTrigger } from "@/components/inline-report-trigger";
 import { SiteShell } from "@/components/site-shell";
 import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -148,13 +150,24 @@ export default async function Home({
                 <Plus aria-hidden="true" size={16} />
                 New site
               </Link>
-              <Link
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container motion-safe:active:scale-[0.98]"
-                href={captureHref}
-              >
-                <Mic aria-hidden="true" size={16} />
-                {selectedSite ? "Record voice update" : "Create first site"}
-              </Link>
+              {selectedSite ? (
+                <CaptureTrigger
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container motion-safe:active:scale-[0.98]"
+                  siteId={selectedSite.id}
+                  siteName={selectedSite.name}
+                >
+                  <Mic aria-hidden="true" size={16} />
+                  I have permission — start recording
+                </CaptureTrigger>
+              ) : (
+                <Link
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container motion-safe:active:scale-[0.98]"
+                  href={captureHref}
+                >
+                  <Mic aria-hidden="true" size={16} />
+                  Create first site
+                </Link>
+              )}
             </div>
           </div>
 
@@ -286,22 +299,34 @@ export default async function Home({
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2.5">
-              <Link
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container motion-safe:active:scale-[0.98]"
-                href={captureHref}
-              >
-                <Mic aria-hidden="true" size={16} />
-                {selectedSite ? "Record site update" : "Set up a site"}
-              </Link>
+              {selectedSite ? (
+                <CaptureTrigger
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container motion-safe:active:scale-[0.98]"
+                  siteId={selectedSite.id}
+                  siteName={selectedSite.name}
+                >
+                  <Mic aria-hidden="true" size={16} />
+                  I have permission — start recording
+                </CaptureTrigger>
+              ) : (
+                <Link
+                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container motion-safe:active:scale-[0.98]"
+                  href={captureHref}
+                >
+                  <Mic aria-hidden="true" size={16} />
+                  Set up a site
+                </Link>
+              )}
               {selectedSite && (
                 <>
-                  <Link
+                  <InlineReportTrigger
+                    site={selectedSite}
                     className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant/60 bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container"
-                    href={`/sites/${selectedSite.id}/updates/new`}
+                    ariaLabel="Add daily update"
                   >
                     <Plus aria-hidden="true" size={16} />
                     Add daily update
-                  </Link>
+                  </InlineReportTrigger>
                   <Link
                     className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant/60 bg-surface px-4 text-sm font-semibold text-muted transition-colors hover:bg-surface-container-low hover:text-foreground"
                     href={askHref}

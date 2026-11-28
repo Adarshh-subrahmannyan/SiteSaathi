@@ -144,9 +144,11 @@ function getRecordingExtension(mimeType: string): string {
 export function VoiceRecorder({
   siteId,
   siteName,
+  autoStart = false,
 }: {
   siteId: string;
   siteName?: string;
+  autoStart?: boolean;
 }) {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -154,6 +156,10 @@ export function VoiceRecorder({
   const chunksRef = useRef<Blob[]>([]);
   const sizeLimitReachedRef = useRef(false);
   const cancelledRef = useRef(false);
+  const autoStartRequestedRef = useRef(false);
+  const startRecordingRef = useRef<
+    ((permissionConfirmed: boolean) => Promise<void>) | null
+  >(null);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
@@ -271,7 +277,7 @@ export function VoiceRecorder({
     }
   }
 
-  async function startRecording() {
+  async function startRecording(permissionConfirmed = false) {
     setError("");
     setPreview(null);
     setElapsedSeconds(0);
@@ -284,7 +290,7 @@ export function VoiceRecorder({
       setPhase("error");
       return;
     }
-    if (!consented) {
+    if (!consented && !permissionConfirmed) {
       setError(
         "Confirm that you have permission to record and process this audio.",
       );
@@ -398,6 +404,14 @@ export function VoiceRecorder({
     }
   }
 
+  startRecordingRef.current = startRecording;
+
+  useEffect(() => {
+    if (!autoStart || autoStartRequestedRef.current) return;
+    autoStartRequestedRef.current = true;
+    void startRecordingRef.current?.(true);
+  }, [autoStart]);
+
   function stopAndProcess() {
     const recorder = recorderRef.current;
     if (recorder?.state === "recording") {
@@ -462,22 +476,24 @@ export function VoiceRecorder({
         </Badge>
       </div>
 
-      <label className="flex items-start gap-3 rounded-lg border border-coal-border bg-coal-bg p-3.5 text-sm leading-6 text-coal-text-muted">
-        <input
-          checked={consented}
-          className="mt-1 size-4 shrink-0 accent-sand-main"
-          disabled={isRecording || isProcessing}
-          onChange={(event) => {
-            setConsented(event.target.checked);
-            if (event.target.checked) setError("");
-          }}
-          type="checkbox"
-        />
-        <span>
-          I have permission to record this audio and submit it for
-          transcription. I understand extracted values require human review.
-        </span>
-      </label>
+      {!autoStart && (
+        <label className="flex items-start gap-3 rounded-lg border border-coal-border bg-coal-bg p-3.5 text-sm leading-6 text-coal-text-muted">
+          <input
+            checked={consented}
+            className="mt-1 size-4 shrink-0 accent-sand-main"
+            disabled={isRecording || isProcessing}
+            onChange={(event) => {
+              setConsented(event.target.checked);
+              if (event.target.checked) setError("");
+            }}
+            type="checkbox"
+          />
+          <span>
+            I have permission to record this audio and submit it for
+            transcription. I understand extracted values require human review.
+          </span>
+        </label>
+      )}
 
       {!supported && (
         <p className="rounded-lg border border-sand-light/30 bg-sand-light/[0.08] p-3 text-sm text-sand-light">
@@ -604,7 +620,9 @@ export function VoiceRecorder({
               {!isRecording ? (
                 <div className="flex items-center justify-center">
                   <Button
-                    disabled={!supported || !consented || isProcessing}
+                    disabled={
+                      !supported || (!autoStart && !consented) || isProcessing
+                    }
                     onClick={() => void startRecording()}
                     className="size-20 rounded-full border border-[#e6bb91] bg-[#d9a574] text-[#171c1b] shadow-[0_0_20px_rgba(217,165,116,0.32)] transition-all hover:bg-[#e6bb91] active:scale-95 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-[#d9a574] disabled:cursor-not-allowed disabled:opacity-100 disabled:border-[#d9a574]/70 disabled:bg-[#493b2e] disabled:text-[#f3c38e] sm:size-24"
                   >

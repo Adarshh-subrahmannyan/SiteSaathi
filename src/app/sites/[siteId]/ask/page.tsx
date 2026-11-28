@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarDays, Mic } from "lucide-react";
 import { AskYourSite } from "@/components/ask-your-site";
+import { CaptureTrigger } from "@/components/capture-trigger";
 import { SiteShell } from "@/components/site-shell";
 import {
   getAccessibleSites,
@@ -44,13 +45,14 @@ export default async function SiteAskPage({
             Back to site timeline
           </Link>
           <div className="flex items-center gap-2">
-            <Link
+            <CaptureTrigger
               className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-outline-variant/65 px-3 text-xs font-semibold text-foreground hover:bg-surface-container-low"
-              href={`/sites/${site.id}/voice`}
+              siteId={site.id}
+              siteName={site.name}
             >
               <Mic size={14} />
-              Voice update
-            </Link>
+              I have permission — record
+            </CaptureTrigger>
             <Link
               className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-outline-variant/65 px-3 text-xs font-semibold text-foreground hover:bg-surface-container-low"
               href={`/sites/${site.id}`}
