@@ -102,17 +102,6 @@ export default function HomeClient({
           {selectedSite ? (
             <div className="flex flex-wrap items-center gap-2.5">
               <Button
-                onClick={() => togglePanel("voice")}
-                className={`inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-all shadow-sm active:scale-[0.97] ${
-                  activePanel === "voice"
-                    ? "bg-surface-container-high text-foreground border border-outline-variant/60"
-                    : "bg-white text-[#12131a] hover:bg-primary-container"
-                }`}
-              >
-                <Mic aria-hidden="true" size={16} />
-                {activePanel === "voice" ? "Close recorder" : "Start recording"}
-              </Button>
-              <Button
                 onClick={() => togglePanel("report")}
                 className={`inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl border px-5 text-sm font-semibold transition-all active:scale-[0.97] ${
                   activePanel === "report"
@@ -299,13 +288,6 @@ export default function HomeClient({
             {selectedSite ? (
               <>
                 <Button
-                  onClick={() => togglePanel("voice")}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container active:scale-[0.97]"
-                >
-                  <Mic aria-hidden="true" size={16} />
-                  Start recording
-                </Button>
-                <Button
                   onClick={() => togglePanel("report")}
                   className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container active:scale-[0.97]"
                 >
@@ -479,7 +461,7 @@ export default function HomeClient({
       </section>
 
       {/* ── Recent timeline + Evidence ── */}
-      <section className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,240px)_minmax(0,1fr)]">
         {/* Timeline */}
         <div className="space-y-3">
           <div className="flex items-end justify-between gap-3">
@@ -557,6 +539,23 @@ export default function HomeClient({
             </div>
           )}
         </div>
+
+        {/* Voice record column */}
+        {selectedSite && (
+          <div className="space-y-3 flex flex-col items-center justify-start">
+            <div className="flex h-full items-center justify-center">
+              <Button
+                onClick={() => setActivePanel("voice")}
+                className="flex h-12 w-12 min-w-[96px] rounded-full bg-white text-[#12131a] shadow-lg shadow-black/20 transition-all hover:bg-primary-container active:scale-95 flex items-center justify-center"
+              >
+                <Mic aria-hidden="true" size={20} strokeWidth={2} />
+              </Button>
+            </div>
+            <p className="text-[10px] font-medium text-center text-muted leading-5">
+              Record voice
+            </p>
+          </div>
+        )}
 
         {/* Evidence */}
         <div className="space-y-3">

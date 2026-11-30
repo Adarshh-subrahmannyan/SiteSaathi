@@ -7,11 +7,13 @@ import {
   House,
   LogOut,
   MessageCircleQuestion,
+  Mic,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { signOut } from "@/app/auth/actions";
+import { CaptureTrigger } from "@/components/capture-trigger";
 import { PageTransition } from "@/components/motion-provider";
 import type { Site } from "@/lib/site-data";
 
@@ -158,63 +160,94 @@ function Navigation({
   ];
 
   const items = mobile ? mobileItems : desktopItems;
+  const voiceButtonClasses =
+    "flex size-13 -mt-4 items-center justify-center rounded-full border-4 border-surface bg-white p-0 text-[#12131a] shadow-[0_6px_20px_rgba(0,0,0,0.5)] transition-transform hover:bg-[#e6e6e6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-95";
+
+  const renderNavItem = ({ label, icon: Icon, href, matchKey }: NavigationItem) => {
+    const active =
+      href === activeHref ||
+      (matchKey === "/ask" &&
+        (activeHref === "/ask" || Boolean(activeHref?.includes("/ask")))) ||
+      (matchKey === "/evidence" &&
+        (activeHref === "/evidence" ||
+          Boolean(activeHref?.includes("/evidence")))) ||
+      (matchKey === "/timeline" &&
+        (activeHref === "/timeline" ||
+          (Boolean(activeSiteId) && activeHref === `/sites/${activeSiteId}`)));
+
+    return (
+      <li className="min-w-0" key={label}>
+        <Link
+          aria-current={active ? "page" : undefined}
+          className={
+            mobile
+              ? `flex flex-col items-center justify-end gap-1 py-2 px-1 text-[10px] font-semibold transition-colors ${
+                  active
+                    ? "text-white"
+                    : "text-muted hover:text-foreground"
+                }`
+              : `inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
+                  active
+                    ? "bg-white text-[#12131a] font-semibold shadow-xs"
+                    : "text-muted hover:bg-surface-container-high hover:text-foreground"
+                }`
+          }
+          href={href}
+        >
+          {mobile && (
+            <span
+              className={`relative flex size-6 items-center justify-center ${
+                active
+                  ? "after:absolute after:-bottom-1 after:left-1/2 after:h-0.5 after:w-4 after:-translate-x-1/2 after:rounded-full after:bg-white after:content-['']"
+                  : ""
+              }`}
+            >
+              <Icon aria-hidden="true" size={20} strokeWidth={active ? 2.2 : 1.8} />
+            </span>
+          )}
+          <span className="truncate">{label}</span>
+        </Link>
+      </li>
+    );
+  };
 
   return (
     <nav aria-label={mobile ? "Mobile navigation" : "Main navigation"}>
       <ul
         className={
           mobile
-            ? "grid grid-cols-4 items-end"
+            ? "grid grid-cols-5 items-end"
             : "flex items-center gap-0.5"
         }
       >
-        {items.map(({ label, icon: Icon, href, matchKey }) => {
-          const active =
-            href === activeHref ||
-            (matchKey === "/ask" &&
-              (activeHref === "/ask" || Boolean(activeHref?.includes("/ask")))) ||
-            (matchKey === "/evidence" &&
-              (activeHref === "/evidence" ||
-                Boolean(activeHref?.includes("/evidence")))) ||
-            (matchKey === "/timeline" &&
-              (activeHref === "/timeline" ||
-                (Boolean(activeSiteId) && activeHref === `/sites/${activeSiteId}`)));
-
-          return (
-            <li className="min-w-0" key={label}>
-              <Link
-                aria-current={active ? "page" : undefined}
-                className={
-                  mobile
-                    ? `flex flex-col items-center justify-end gap-1 py-2 px-1 text-[10px] font-semibold transition-colors ${
-                        active
-                          ? "text-white"
-                          : "text-muted hover:text-foreground"
-                      }`
-                    : `inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
-                        active
-                          ? "bg-white text-[#12131a] font-semibold shadow-xs"
-                          : "text-muted hover:bg-surface-container-high hover:text-foreground"
-                      }`
-                }
-                href={href}
-              >
-                {mobile && (
-                  <span
-                    className={`relative flex size-6 items-center justify-center ${
-                      active
-                        ? "after:absolute after:-bottom-1 after:left-1/2 after:h-0.5 after:w-4 after:-translate-x-1/2 after:rounded-full after:bg-white after:content-['']"
-                        : ""
-                    }`}
-                  >
-                    <Icon aria-hidden="true" size={20} strokeWidth={active ? 2.2 : 1.8} />
-                  </span>
-                )}
-                <span className="truncate">{label}</span>
-              </Link>
+        {mobile ? (
+          <>
+            {items.slice(0, 2).map(renderNavItem)}
+            <li className="flex justify-center pb-1" key="voice-capture">
+              {resolvedSiteId ? (
+                <CaptureTrigger
+                  ariaLabel="Record voice update"
+                  className={voiceButtonClasses}
+                  siteId={resolvedSiteId}
+                  siteName={resolvedSite?.name}
+                >
+                  <Mic aria-hidden="true" size={22} strokeWidth={2.2} />
+                </CaptureTrigger>
+              ) : (
+                <Link
+                  aria-label="Create a site to record voice"
+                  className={voiceButtonClasses}
+                  href="/sites/new"
+                >
+                  <Mic aria-hidden="true" size={22} strokeWidth={2.2} />
+                </Link>
+              )}
             </li>
-          );
-        })}
+            {items.slice(2).map(renderNavItem)}
+          </>
+        ) : (
+          items.map(renderNavItem)
+        )}
       </ul>
     </nav>
   );
