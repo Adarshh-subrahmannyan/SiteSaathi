@@ -65,7 +65,7 @@ export function validateEnvironment(
 ): void {
   const supabaseConfig = getSupabasePublicConfig(source);
   const secretKey = source.SUPABASE_SECRET_KEY?.trim();
-  const geminiKey = source.GEMINI_API_KEY?.trim();
+  const groqKey = source.GROQ_API_KEY?.trim();
 
   if (secretKey && !supabaseConfig) {
     throw new Error(
@@ -73,8 +73,8 @@ export function validateEnvironment(
     );
   }
 
-  if (geminiKey && geminiKey.length < 20) {
-    throw new Error("GEMINI_API_KEY does not appear to be a valid API key.");
+  if (groqKey && groqKey.length < 20) {
+    throw new Error("GROQ_API_KEY does not appear to be a valid API key.");
   }
 
   const appUrl = source.APP_URL?.trim();
@@ -87,6 +87,7 @@ export function validateEnvironment(
   for (const name of [
     "NEXT_PUBLIC_SUPABASE_SECRET_KEY",
     "NEXT_PUBLIC_GEMINI_API_KEY",
+    "NEXT_PUBLIC_GROQ_API_KEY",
   ]) {
     if (source[name]?.trim()) {
       throw new Error(`${name} must not be exposed to the browser.`);

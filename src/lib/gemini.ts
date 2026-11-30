@@ -11,13 +11,17 @@ import {
   type RetrievedSiteEvent,
 } from "@/lib/ask-contract";
 
-const MODELS = [
-  "gemini-3.8-flash",
-  "gemini-3.6-flash",
-  "gemini-3.5-flash-lite",
+const GROQ_WHISPER_MODELS = [
+  "whisper-large-v3-turbo",
+  "whisper-large-v3",
 ] as const;
-const INTERACTIONS_URL =
-  "https://generativelanguage.googleapis.com/v1beta/interactions";
+const GROQ_CHAT_MODELS = [
+  "llama-3.3-70b-versatile",
+  "llama-3.1-8b-instant",
+] as const;
+const GROQ_TRANSCRIBE_URL =
+  "https://api.groq.com/openai/v1/audio/transcriptions";
+const GROQ_CHAT_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 const responseSchema = {
   type: "object",
@@ -125,7 +129,7 @@ STRICT CONSTRAINTS:
 
 export class GeminiConfigurationError extends Error {
   constructor() {
-    super("GEMINI_API_KEY is not configured on the server.");
+    super("GROQ_API_KEY is not configured on the server.");
     this.name = "GeminiConfigurationError";
   }
 }
@@ -137,49 +141,27 @@ export class GeminiRequestError extends Error {
   }
 }
 
-function getInteractionOutputText(payload: unknown): string | null {
+function getGroqMessageContent(payload: unknown): string | null {
   if (typeof payload !== "object" || payload === null) return null;
-
-  if (
-    "output_text" in payload &&
-    typeof payload.output_text === "string" &&
-    payload.output_text.trim()
-  ) {
-    return payload.output_text;
+  if (!("choices" in payload) || !Array.isArray(payload.choices)) return null;
+  const first = payload.choices[0];
+  if (typeof first !== "object" || first === null || !("message" in first)) {
+    return null;
   }
-
-  if (!("steps" in payload) || !Array.isArray(payload.steps)) return null;
-
-  const outputSteps = payload.steps.filter(
-    (step): step is { type: string; content: unknown[] } =>
-      typeof step === "object" &&
-      step !== null &&
-      "type" in step &&
-      step.type === "model_output" &&
-      "content" in step &&
-      Array.isArray(step.content),
-  );
-  const lastOutputStep = outputSteps.at(-1);
-  if (!lastOutputStep) return null;
-
-  const text = lastOutputStep.content
-    .filter(
-      (content): content is { type: string; text: string } =>
-        typeof content === "object" &&
-        content !== null &&
-        "type" in content &&
-        content.type === "text" &&
-        "text" in content &&
-        typeof content.text === "string",
-    )
-    .map((content) => content.text)
-    .join("");
-
-  return text.trim() ? text : null;
+  const message = first.message;
+  if (
+    typeof message !== "object" ||
+    message === null ||
+    !("content" in message) ||
+    typeof message.content !== "string"
+  ) {
+    return null;
+  }
+  return message.content.trim() ? message.content : null;
 }
 
 function getApiKey(): string {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {
     throw new GeminiConfigurationError();
   }
@@ -187,49 +169,154 @@ function getApiKey(): string {
 }
 
 export function isGeminiConfigured(): boolean {
-  return Boolean(process.env.GEMINI_API_KEY?.trim());
+  return Boolean(process.env.GROQ_API_KEY?.trim());
 }
 
 const FALLBACK_STATUSES = new Set([404, 429, 503]);
 
-async function requestGeminiInteraction(
-  bodyWithoutModel: Record<string, unknown>,
+const AUDIO_EXT_MAP: Record<string, string> = {
+  "audio/webm": "webm",
+  "audio/ogg": "ogg",
+  "audio/wav": "wav",
+  "audio/mpeg": "mp3",
+  "audio/mp4": "m4a",
+  "audio/aac": "aac",
+};
+
+async function transcribeAudioWithGroq(
+  audio: Buffer,
+  mimeType: string,
+): Promise<{ text: string; language?: string }> {
+  const apiKey = getApiKey();
+  const ext = AUDIO_EXT_MAP[mimeType] ?? "webm";
+  let lastStatus: number | null = null;
+  let hadNetworkError = false;
+
+  for (const model of GROQ_WHISPER_MODELS) {
+    const formData = new FormData();
+    formData.append(
+      "file",
+      new Blob([new Uint8Array(audio)], { type: mimeType }),
+      `recording.${ext}`,
+    );
+    formData.append("model", model);
+    formData.append("response_format", "verbose_json");
+
+    let response: Response;
+    try {
+      response = await fetch(GROQ_TRANSCRIBE_URL, {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${apiKey}`,
+        },
+        body: formData,
+        signal: AbortSignal.timeout(45_000),
+        cache: "no-store",
+      });
+    } catch {
+      hadNetworkError = true;
+      continue;
+    }
+
+    if (response.ok) {
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new GeminiRequestError(
+          "The transcription service returned an unreadable response.",
+        );
+      }
+      if (
+        typeof payload === "object" &&
+        payload !== null &&
+        "text" in payload &&
+        typeof payload.text === "string" &&
+        payload.text.trim()
+      ) {
+        const language =
+          "language" in payload && typeof payload.language === "string"
+            ? payload.language
+            : undefined;
+        return { text: payload.text.trim(), language };
+      }
+      throw new GeminiRequestError(
+        "The recording did not produce a transcript. Please record it again.",
+      );
+    }
+
+    lastStatus = response.status;
+    if (!FALLBACK_STATUSES.has(response.status)) {
+      throw new GeminiRequestError(
+        `The transcription service returned status ${response.status}. Try again shortly.`,
+      );
+    }
+  }
+
+  if (lastStatus !== null) {
+    throw new GeminiRequestError(
+      `The transcription service returned status ${lastStatus}. Try again shortly.`,
+    );
+  }
+  if (hadNetworkError) {
+    throw new GeminiRequestError(
+      "The transcription service could not be reached. Try again shortly.",
+    );
+  }
+  throw new GeminiRequestError(
+    "The transcription service could not be reached. Try again shortly.",
+  );
+}
+
+async function requestGroqChatJson(
+  messages: Array<{ role: "system" | "user"; content: string }>,
   timeoutMs: number,
   unreachableMessage: string,
   statusErrorPrefix: string,
-): Promise<unknown> {
+): Promise<string> {
   const apiKey = getApiKey();
   let lastStatus: number | null = null;
+  let hadNetworkError = false;
 
-  for (const model of MODELS) {
+  for (const model of GROQ_CHAT_MODELS) {
     let response: Response;
     try {
-      response = await fetch(INTERACTIONS_URL, {
+      response = await fetch(GROQ_CHAT_URL, {
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-goog-api-key": apiKey,
-          "api-revision": "2026-05-20",
+          authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          ...bodyWithoutModel,
           model,
+          messages,
+          temperature: 0,
+          response_format: { type: "json_object" },
         }),
         signal: AbortSignal.timeout(timeoutMs),
         cache: "no-store",
       });
     } catch {
-      throw new GeminiRequestError(unreachableMessage);
+      hadNetworkError = true;
+      continue;
     }
 
     if (response.ok) {
+      let payload: unknown;
       try {
-        return await response.json();
+        payload = await response.json();
       } catch {
         throw new GeminiRequestError(
           `${statusErrorPrefix} returned an unreadable response.`,
         );
       }
+      const content = getGroqMessageContent(payload);
+      if (!content) {
+        throw new GeminiRequestError(
+          `${statusErrorPrefix} returned an empty response.`,
+        );
+      }
+      return content;
     }
 
     lastStatus = response.status;
@@ -240,20 +327,49 @@ async function requestGeminiInteraction(
     }
   }
 
-  throw new GeminiRequestError(
-    `${statusErrorPrefix} returned status ${lastStatus ?? 503}. Try again shortly.`,
-  );
-}
-
-function parseVoiceExtractionPayload(payload: unknown): VoiceExtraction {
-  const outputText = getInteractionOutputText(payload);
-
-  if (!outputText) {
+  if (lastStatus !== null) {
     throw new GeminiRequestError(
-      "The recording did not produce a transcript. Please record it again.",
+      `${statusErrorPrefix} returned status ${lastStatus}. Try again shortly.`,
     );
   }
+  if (hadNetworkError) {
+    throw new GeminiRequestError(unreachableMessage);
+  }
+  throw new GeminiRequestError(unreachableMessage);
+}
 
+function normalizeVoiceJson(raw: unknown): unknown {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return raw;
+  }
+  const obj = { ...(raw as Record<string, unknown>) };
+  const uncertainties = Array.isArray(obj.uncertainties)
+    ? obj.uncertainties
+        .filter((u): u is string => typeof u === "string" && u.trim().length > 0)
+        .map((u) => u.trim().slice(0, 300))
+        .slice(0, 20)
+    : [];
+
+  if (typeof obj.occurred_on === "string") {
+    const trimmed = obj.occurred_on.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      if (trimmed && uncertainties.length < 20) {
+        uncertainties.push(
+          `Relative or unparsed date mentioned ("${trimmed.slice(0, 60)}"); verify work date.`,
+        );
+      }
+      obj.occurred_on = null;
+    } else {
+      obj.occurred_on = trimmed;
+    }
+  }
+
+  obj.uncertainties = uncertainties;
+  obj.confirmation_required = true;
+  return obj;
+}
+
+function parseVoiceExtractionText(outputText: string): VoiceExtraction {
   let parsedJson: unknown;
   try {
     parsedJson = JSON.parse(outputText);
@@ -263,7 +379,7 @@ function parseVoiceExtractionPayload(payload: unknown): VoiceExtraction {
     );
   }
 
-  const parsed = voiceExtractionSchema.safeParse(parsedJson);
+  const parsed = voiceExtractionSchema.safeParse(normalizeVoiceJson(parsedJson));
   if (!parsed.success) {
     throw new GeminiRequestError(
       "The transcription result did not match the required review format. Please try again.",
@@ -277,61 +393,43 @@ export async function extractVoiceUpdate(
   audio: Buffer,
   mimeType: string,
 ): Promise<VoiceExtraction> {
-  const payload = await requestGeminiInteraction(
-    {
-      input: [
-        { type: "text", text: extractionPrompt },
-        {
-          type: "audio",
-          data: audio.toString("base64"),
-          mime_type: mimeType,
-        },
-      ],
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: responseSchema,
-      },
-    },
-    90_000,
-    "The transcription service could not be reached. Try again shortly.",
-    "The transcription service",
-  );
-
-  return parseVoiceExtractionPayload(payload);
+  const { text, language } = await transcribeAudioWithGroq(audio, mimeType);
+  return extractVoiceUpdateFromTranscript(text, language);
 }
 
-const transcriptExtractionPrompt = `Convert this browser-recognized construction-site speech transcript into structured candidate fields.
-Preserve the provided transcript text verbatim in the transcript field (do not translate or rewrite it).
+const transcriptExtractionPrompt = `Convert this construction-site speech transcript into structured JSON matching the exact schema below.
+Preserve the provided transcript text verbatim in the "transcript" field (do not translate or rewrite it).
 Extract only clearly stated facts. Use null for every field that is not explicitly stated. Never infer a date, quantity, unit, material, worker count, location, or completion. A vague amount is not an exact quantity.
-Set occurred_on only when a calendar date is explicitly stated; otherwise use null. Use an ISO date (YYYY-MM-DD) when stated.
-Use the closest event_type from the allowed values. Put unclear, missing, or conflicting information into uncertainties.
-confirmation_required must always be true. The result is a candidate for human review, never a confirmed record.`;
+Set "occurred_on" only when a calendar date is explicitly stated (YYYY-MM-DD); otherwise use null.
+Use the closest "event_type" from: "material_delivery", "attendance", "work_progress", "site_observation", "other".
+Put unclear, missing, or conflicting information into "uncertainties" (array of strings).
+"confirmation_required" must always be true.
+Return ONLY a JSON object matching this schema:
+${JSON.stringify(responseSchema)}`;
 
 export async function extractVoiceUpdateFromTranscript(
   transcript: string,
   languageHint?: string,
 ): Promise<VoiceExtraction> {
   const cleanTranscript = transcript.trim();
-  const promptWithContext = languageHint
-    ? `${transcriptExtractionPrompt}\n\nRecognized speech language hint: ${languageHint}\nRecognized speech transcript:\n${cleanTranscript}`
-    : `${transcriptExtractionPrompt}\n\nRecognized speech transcript:\n${cleanTranscript}`;
+  const userContent = languageHint
+    ? `Language hint: ${languageHint}\nTranscript:\n${cleanTranscript}`
+    : `Transcript:\n${cleanTranscript}`;
 
-  const payload = await requestGeminiInteraction(
-    {
-      input: [{ type: "text", text: promptWithContext }],
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: responseSchema,
+  const outputText = await requestGroqChatJson(
+    [
+      {
+        role: "system",
+        content: `${extractionPrompt}\n\n${transcriptExtractionPrompt}`,
       },
-    },
-    60_000,
+      { role: "user", content: userContent },
+    ],
+    20_000,
     "The transcription service could not be reached. Try again shortly.",
     "The transcription service",
   );
 
-  return parseVoiceExtractionPayload(payload);
+  return parseVoiceExtractionText(outputText);
 }
 
 export async function askGeminiSiteMemory(
@@ -384,33 +482,26 @@ ${event.transcript ? `- original_transcript: ${event.transcript}` : ""}
     })
     .join("\n\n");
 
-  const fullPrompt = `${askSiteSystemInstruction}
+  const systemContent = `${askSiteSystemInstruction}
 
-SITE NAME: ${siteName}
+Return ONLY a JSON object matching this schema:
+${JSON.stringify(askSiteResponseSchema)}`;
+
+  const userContent = `SITE NAME: ${siteName}
 AVAILABLE SITE RECORDS:
 ${eventsContext}
 
 QUESTION: ${question}`;
 
-  const payload = await requestGeminiInteraction(
-    {
-      input: [{ type: "text", text: fullPrompt }],
-      response_format: {
-        type: "text",
-        mime_type: "application/json",
-        schema: askSiteResponseSchema,
-      },
-    },
-    60_000,
+  const outputText = await requestGroqChatJson(
+    [
+      { role: "system", content: systemContent },
+      { role: "user", content: userContent },
+    ],
+    30_000,
     "The site memory service could not be reached. Falling back to keyword search.",
     "The AI service",
   );
-
-  const outputText = getInteractionOutputText(payload);
-
-  if (!outputText) {
-    throw new GeminiRequestError("The query did not produce an answer.");
-  }
 
   let parsedJson: unknown;
   try {
