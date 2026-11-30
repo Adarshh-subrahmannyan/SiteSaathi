@@ -455,7 +455,7 @@ export function VoiceRecorder({
   function useLocalTranscript() {
     const transcript = localTranscription.trim();
     if (!transcript) {
-      setError("Speak something first before sending to Gemini.");
+      setError("Speak something first before sending to Groq.");
       return;
     }
     stopLocalTranscription();
@@ -639,13 +639,13 @@ export function VoiceRecorder({
   const isProcessing = phase === "processing";
 
   return (
-    <section className="space-y-5 rounded-lg border border-coal-border bg-coal-surface p-5 sm:p-7 shadow-xl shadow-black/20">
+    <section className="space-y-5 rounded-2xl border border-outline-variant/45 bg-surface p-5 sm:p-7 shadow-xs">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold tracking-tight text-coal-text">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
             Record site update{siteName ? ` · ${siteName}` : ""}
           </h2>
-          <p className="mt-1.5 text-sm leading-6 text-coal-text-muted">
+          <p className="mt-1.5 text-sm leading-6 text-muted">
             Record up to 3 minutes. Audio stays in private site evidence and is
             transcribed into editable candidate fields.
           </p>
@@ -658,8 +658,8 @@ export function VoiceRecorder({
             isRecording
               ? "border-red-500/50 bg-red-500/[0.08] text-red-400"
               : isProcessing
-                ? "border-sand-main/50 bg-sand-main/[0.08] text-sand-main"
-                : "border-coal-border text-coal-text-muted"
+                ? "border-primary/50 bg-primary/[0.08] text-primary"
+                : "border-outline-variant text-muted"
           }
         >
           {isRecording
@@ -859,7 +859,7 @@ export function VoiceRecorder({
                         className="h-9 border-coal-border text-xs text-coal-text hover:border-sand-main/60 hover:text-sand-main"
                       >
                         <Mic aria-hidden="true" size={14} />
-                        Browser speech + Gemini
+                        Browser speech + Groq
                       </Button>
                     </div>
                   )}
@@ -904,14 +904,14 @@ export function VoiceRecorder({
         >
           <p className="text-sm leading-6 text-coal-text-muted mb-3">
             Cloud audio transcription failed. You can dictate with browser
-            speech recognition and let Gemini convert it into structured fields.
+            speech recognition and let Groq convert it into structured fields.
           </p>
           <Button
             onClick={() => void startLocalTranscription()}
             className="w-full min-h-11 bg-sand-main text-[#171C1B] hover:bg-sand-light shadow-lg shadow-black/20 transition-colors flex items-center justify-center gap-2"
           >
             <Mic aria-hidden="true" size={16} />
-            Use browser speech + Gemini
+            Use browser speech + Groq
           </Button>
         </div>
       )}
@@ -940,7 +940,7 @@ export function VoiceRecorder({
                 className="bg-sand-main text-[#171C1B] hover:bg-sand-light shadow-lg shadow-black/20"
               >
                 <CheckCircle2 aria-hidden="true" size={16} />
-                Structure with Gemini
+              Structure with Groq
               </Button>
             )}
           </div>
@@ -950,7 +950,7 @@ export function VoiceRecorder({
       {!localTranscribing && localTranscription && !preview && (
         <div className="rounded-lg border border-sand-main/30 bg-coal-bg p-4 shadow-sm shadow-sand-main/10">
           <p className="text-sm leading-6 text-coal-text-muted mb-3">
-            Recognized speech (ready to structure with Gemini):
+            Recognized speech (ready to structure with Groq):
           </p>
           <blockquote className="rounded-lg border border-coal-border bg-coal-muted p-3.5 text-sm leading-6 text-coal-text">
             {localTranscription}
@@ -962,7 +962,7 @@ export function VoiceRecorder({
               className="bg-sand-main text-[#171C1B] hover:bg-sand-light shadow-lg shadow-black/20"
             >
               <CheckCircle2 aria-hidden="true" size={16} />
-              Structure with Gemini
+              Structure with Groq
             </Button>
             <Button
               disabled={isProcessing}

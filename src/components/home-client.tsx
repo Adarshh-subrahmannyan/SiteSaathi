@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { VoiceRecorder } from "@/components/voice-recorder";
@@ -47,12 +48,13 @@ interface HomeClientProps {
   askHref: string;
 }
 
+type ActivePanel = "none" | "voice" | "report";
+
 export default function HomeClient({
   selectedSite,
   sites,
   recentEvents,
   pendingCandidates,
-  recentEvidence,
   todayIso,
   todaysEvents,
   itemsAwaitingConfirmation,
@@ -60,222 +62,231 @@ export default function HomeClient({
   captureHref,
   askHref,
 }: HomeClientProps) {
-  const [showVoiceRecorder, setShowVoiceRecorder] = useState(false);
-  const [showReportForm, setShowReportForm] = useState(false);
+  const [activePanel, setActivePanel] = useState<ActivePanel>("none");
+
+  function togglePanel(panel: ActivePanel) {
+    setActivePanel((prev) => (prev === panel ? "none" : panel));
+  }
 
   return (
-    <div className="space-y-6 sm:space-y-8">
-      {/* Stitch Top Command & Action Bar */}
-      <header className="rounded-xl border border-outline-variant/45 bg-surface p-5 sm:p-6 shadow-xs">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="max-w-2xl">
-            <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
-              <Building2 aria-hidden="true" size={14} />
-              <span>Site Operations Overview</span>
+    <div className="space-y-5 sm:space-y-7">
+      {/* ── Page header ── */}
+      <header className="rounded-2xl border border-outline-variant/45 bg-surface p-5 sm:p-6 shadow-xs">
+        <div className="flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-widest text-primary">
+                <Building2 aria-hidden="true" size={12} />
+                <span>Site Operations</span>
+              </div>
+              <h1 className="mt-1 font-display text-xl font-bold tracking-tight text-foreground sm:text-2xl lg:text-[28px]">
+                {selectedSite ? selectedSite.name : "Sites & Active Projects"}
+              </h1>
+              <p className="mt-1 text-sm leading-6 text-muted max-w-lg hidden sm:block">
+                Record voice updates, review AI-extracted transcripts, and keep
+                unverified reports distinct from confirmed site records.
+              </p>
             </div>
-            <h1 className="mt-1.5 font-display text-2xl font-bold tracking-tight text-foreground sm:text-[30px]">
-              {selectedSite ? selectedSite.name : "Sites & Active Projects"}
-            </h1>
-            <p className="mt-1.5 text-sm leading-6 text-muted">
-              Record voice updates, review AI-extracted transcripts, and keep
-              unverified reports distinct from human-confirmed site records.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+
+            {/* Desktop-only New Site link */}
             <Link
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant/60 bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container"
+              className="hidden sm:inline-flex shrink-0 min-h-10 items-center gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container active:scale-[0.97]"
               href="/sites/new"
             >
-              <Plus aria-hidden="true" size={16} />
+              <Plus aria-hidden="true" size={15} />
               New site
             </Link>
-            {selectedSite ? (
-              <>
-                <Button
-                  onClick={() => {
-                    setShowReportForm(false);
-                    setShowVoiceRecorder(true);
-                  }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container motion-safe:active:scale-[0.98]"
-                >
-                  <Mic aria-hidden="true" size={16} />
-                  Start recording
-                </Button>
-                <Button
-                  onClick={() => {
-                    setShowVoiceRecorder(false);
-                    setShowReportForm(true);
-                  }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant/60 bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container"
-                >
-                  <Plus aria-hidden="true" size={16} />
-                  Add daily update
-                </Button>
+          </div>
 
-                {showVoiceRecorder && (
-                  <div className="mt-4 rounded-lg border border-sand-main/30 bg-coal-bg p-4 sm:p-5 shadow-sm shadow-sand-main/10">
-                    <VoiceRecorder
-                      autoStart
-                      siteId={selectedSite.id}
-                      siteName={selectedSite.name}
-                    />
-                    <Button
-                      onClick={() => setShowVoiceRecorder(false)}
-                      variant="outline"
-                      className="mt-3 w-full sm:w-auto"
-                    >
-                      <X aria-hidden="true" size={16} />
-                      Stop recording
-                    </Button>
-                  </div>
-                )}
-
-                {showReportForm && (
-                  <div className="mt-4 rounded-lg border border-sand-main/30 bg-coal-bg p-4 sm:p-5 shadow-sm shadow-sand-main/10">
-                    <CreateSiteUpdateForm site={selectedSite} />
-                    <Button
-                      onClick={() => setShowReportForm(false)}
-                      variant="outline"
-                      className="mt-3 w-full sm:w-auto"
-                    >
-                      <X aria-hidden="true" size={16} />
-                      Cancel
-                    </Button>
-                  </div>
-                )}
-              </>
-            ) : (
+          {/* Action bar: mobile stacked, desktop row */}
+          {selectedSite ? (
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Button
+                onClick={() => togglePanel("voice")}
+                className={`inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-all shadow-sm active:scale-[0.97] ${
+                  activePanel === "voice"
+                    ? "bg-surface-container-high text-foreground border border-outline-variant/60"
+                    : "bg-white text-[#12131a] hover:bg-primary-container"
+                }`}
+              >
+                <Mic aria-hidden="true" size={16} />
+                {activePanel === "voice" ? "Close recorder" : "Start recording"}
+              </Button>
+              <Button
+                onClick={() => togglePanel("report")}
+                className={`inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl border px-5 text-sm font-semibold transition-all active:scale-[0.97] ${
+                  activePanel === "report"
+                    ? "border-outline-variant/80 bg-surface-container-high text-foreground"
+                    : "border-outline-variant/60 bg-surface-container-low text-foreground hover:bg-surface-container"
+                }`}
+              >
+                <Plus aria-hidden="true" size={16} />
+                {activePanel === "report" ? "Cancel update" : "Add update"}
+              </Button>
               <Link
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container motion-safe:active:scale-[0.98]"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-outline-variant/60 bg-surface px-4 text-sm font-semibold text-muted transition-colors hover:bg-surface-container-low hover:text-foreground active:scale-[0.97]"
+                href={askHref}
+              >
+                <MessageCircleQuestion aria-hidden="true" size={16} />
+                <span className="hidden sm:inline">Ask your site</span>
+                <span className="sm:hidden">Ask</span>
+              </Link>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Link
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container active:scale-[0.97]"
                 href={captureHref}
               >
                 <Mic aria-hidden="true" size={16} />
                 Create first site
               </Link>
-            )}
-          </div>
-        </div>
-
-        {/* Site switcher strip when multiple sites exist */}
-        {sites.length > 1 && (
-          <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-outline-variant/35 pt-4">
-            <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Active site:
-            </span>
-            {sites.map((site) => (
               <Link
-                className={`inline-flex min-h-9 items-center rounded-lg px-3 text-xs font-semibold transition-colors ${
-                  site.id === selectedSite?.id
-                    ? "bg-white text-[#12131a] shadow-xs"
-                    : "bg-surface-container-low text-muted hover:bg-surface-container hover:text-foreground"
-                }`}
-                href={`/?siteId=${site.id}`}
-                key={site.id}
+                className="sm:hidden inline-flex min-h-11 items-center gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container"
+                href="/sites/new"
               >
-                {site.name}
+                <Plus aria-hidden="true" size={15} />
+                New site
               </Link>
-            ))}
-          </div>
-        )}
+            </div>
+          )}
+
+          {/* Site switcher strip */}
+          {sites.length > 1 && (
+            <div className="flex flex-wrap items-center gap-2 border-t border-outline-variant/35 pt-3.5">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-muted shrink-0">
+                Switch site:
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {sites.map((site) => (
+                  <Link
+                    className={`inline-flex min-h-8 items-center rounded-lg px-3 text-xs font-semibold transition-all ${
+                      site.id === selectedSite?.id
+                        ? "bg-white text-[#12131a] shadow-xs"
+                        : "bg-surface-container-low text-muted hover:bg-surface-container hover:text-foreground"
+                    }`}
+                    href={`/?siteId=${site.id}`}
+                    key={site.id}
+                  >
+                    {site.name}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </header>
 
-      {/* Stitch 4-Card KPI Strip */}
+      {/* ── Expandable Voice / Report panels ── */}
+      <AnimatePresence mode="wait">
+        {activePanel === "voice" && selectedSite && (
+          <motion.div
+            key="voice-panel"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="rounded-2xl border border-outline-variant/45 bg-surface p-4 sm:p-5 shadow-xs">
+              <div className="mb-4 flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  Voice recording — {selectedSite.name}
+                </span>
+                <button
+                  onClick={() => setActivePanel("none")}
+                  aria-label="Close voice recorder"
+                  className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface-container hover:text-foreground transition-colors"
+                >
+                  <X aria-hidden="true" size={16} />
+                </button>
+              </div>
+              <VoiceRecorder
+                autoStart
+                siteId={selectedSite.id}
+                siteName={selectedSite.name}
+              />
+            </div>
+          </motion.div>
+        )}
+
+        {activePanel === "report" && selectedSite && (
+          <motion.div
+            key="report-panel"
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <div className="rounded-2xl border border-outline-variant/45 bg-surface p-4 sm:p-5 shadow-xs">
+              <div className="mb-4 flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  Daily update — {selectedSite.name}
+                </span>
+                <button
+                  onClick={() => setActivePanel("none")}
+                  aria-label="Close update form"
+                  className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface-container hover:text-foreground transition-colors"
+                >
+                  <X aria-hidden="true" size={16} />
+                </button>
+              </div>
+              <CreateSiteUpdateForm site={selectedSite} />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── 4-card KPI strip ── */}
       <section
         aria-label="Site metrics"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
       >
-        <div className="relative overflow-hidden rounded-xl border border-outline-variant/45 bg-surface p-5 shadow-xs">
-          <div className="flex items-start justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Active Sites
-            </span>
-            <span className="flex size-9 items-center justify-center rounded-lg bg-surface-container text-primary">
-              <Building2 aria-hidden="true" size={18} />
-            </span>
-          </div>
-          <div className="mt-4 flex items-baseline gap-2">
-            <span className="font-display text-3xl font-bold tracking-tight text-foreground tabular-nums">
-              {sites.length}
-            </span>
-            <span className="text-xs font-medium text-muted">accessible</span>
-          </div>
-        </div>
-
-        <div className="relative overflow-hidden rounded-xl border border-outline-variant/45 bg-surface p-5 shadow-xs">
-          <div className="flex items-start justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Today&apos;s Logs
-            </span>
-            <span className="flex size-9 items-center justify-center rounded-lg bg-surface-container text-primary">
-              <CalendarDays aria-hidden="true" size={18} />
-            </span>
-          </div>
-          <div className="mt-4 flex items-baseline gap-2">
-            <span className="font-display text-3xl font-bold tracking-tight text-foreground tabular-nums">
-              {todaysEvents.length}
-            </span>
-            <span className="text-xs font-medium text-muted">
-              {todayIso}
-            </span>
-          </div>
-        </div>
-
-        <div className="relative overflow-hidden rounded-xl border border-outline-variant/45 bg-surface p-5 shadow-xs">
-          <div className="flex items-start justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Needs Review
-            </span>
-            <span className="flex size-9 items-center justify-center rounded-lg bg-error-container text-danger">
-              <Clock aria-hidden="true" size={18} />
-            </span>
-          </div>
-          <div className="mt-4 flex items-baseline gap-2">
-            <span className="font-display text-3xl font-bold tracking-tight text-foreground tabular-nums">
-              {pendingCandidates.length + itemsAwaitingConfirmation.length}
-            </span>
-            <span className="text-xs font-medium text-muted">
-              voice &amp; reported
-            </span>
-          </div>
-        </div>
-
-        <div className="relative overflow-hidden rounded-xl border border-outline-variant/45 bg-surface p-5 shadow-xs">
-          <div className="flex items-start justify-between">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-              Evidence Files
-            </span>
-            <span className="flex size-9 items-center justify-center rounded-lg bg-surface-container text-tertiary">
-              <FileImage aria-hidden="true" size={18} />
-            </span>
-          </div>
-          <div className="mt-4 flex items-baseline gap-2">
-            <span className="font-display text-3xl font-bold tracking-tight text-foreground tabular-nums">
-              {siteEvidence.length}
-            </span>
-            <span className="text-xs font-medium text-muted">
-              recent attachments
-            </span>
-          </div>
-        </div>
+        <KpiCard
+          icon={Building2}
+          label="Active Sites"
+          value={sites.length}
+          sub="accessible"
+        />
+        <KpiCard
+          icon={CalendarDays}
+          label="Today's Logs"
+          value={todaysEvents.length}
+          sub={todayIso}
+        />
+        <KpiCard
+          icon={Clock}
+          label="Needs Review"
+          value={pendingCandidates.length + itemsAwaitingConfirmation.length}
+          sub="voice & reported"
+          accent="danger"
+        />
+        <KpiCard
+          icon={FileImage}
+          label="Evidence Files"
+          value={siteEvidence.length}
+          sub="recent attachments"
+        />
       </section>
 
-      {/* Top row: Voice capture hero + Today's summary */}
-      <section className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)]">
-        <div className="rounded-xl border border-outline-variant/45 bg-surface p-5 sm:p-6 shadow-xs">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+      {/* ── Voice-first capture hero + Today's summary ── */}
+      <section className="grid gap-4 lg:grid-cols-[minmax(0,1.5fr)_minmax(260px,1fr)]">
+        {/* Voice capture card */}
+        <div className="rounded-2xl border border-outline-variant/45 bg-surface p-5 sm:p-6 shadow-xs">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold uppercase tracking-widest text-primary">
                 Voice-first capture
               </p>
-              <h2 className="mt-2 font-display text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+              <h2 className="mt-1.5 font-display text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                 {selectedSite
                   ? `Record what happened at ${selectedSite.name}`
                   : "Start your first construction site"}
               </h2>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-muted">
+              <p className="mt-1.5 text-sm leading-6 text-muted">
                 Speak naturally in English, Malayalam, or Hindi. Audio stays in
-                private evidence and produces an editable transcript for human
-                review.
+                private evidence with an editable transcript for human review.
               </p>
             </div>
             <span className="hidden size-11 shrink-0 items-center justify-center rounded-xl bg-surface-container text-primary sm:flex">
@@ -287,29 +298,23 @@ export default function HomeClient({
             {selectedSite ? (
               <>
                 <Button
-                  onClick={() => {
-                    setShowReportForm(false);
-                    setShowVoiceRecorder(true);
-                  }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container motion-safe:active:scale-[0.98]"
+                  onClick={() => togglePanel("voice")}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container active:scale-[0.97]"
                 >
                   <Mic aria-hidden="true" size={16} />
                   Start recording
                 </Button>
                 <Button
-                  onClick={() => {
-                    setShowVoiceRecorder(false);
-                    setShowReportForm(true);
-                  }}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant/60 bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container"
+                  onClick={() => togglePanel("report")}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-low px-4 text-sm font-semibold text-foreground transition-colors hover:bg-surface-container active:scale-[0.97]"
                 >
                   <Plus aria-hidden="true" size={16} />
-                  Add daily update
+                  Add update
                 </Button>
               </>
             ) : (
               <Link
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container motion-safe:active:scale-[0.98]"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-[#12131a] shadow-sm transition-all hover:bg-primary-container active:scale-[0.97]"
                 href={captureHref}
               >
                 <Mic aria-hidden="true" size={16} />
@@ -318,7 +323,7 @@ export default function HomeClient({
             )}
             {selectedSite && (
               <Link
-                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant/60 bg-surface px-4 text-sm font-semibold text-muted transition-colors hover:bg-surface-container-low hover:text-foreground"
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-outline-variant/60 bg-surface px-4 text-sm font-semibold text-muted transition-colors hover:bg-surface-container-low hover:text-foreground active:scale-[0.97]"
                 href={askHref}
               >
                 <MessageCircleQuestion aria-hidden="true" size={16} />
@@ -328,7 +333,8 @@ export default function HomeClient({
           </div>
         </div>
 
-        <section className="rounded-xl border border-outline-variant/45 bg-surface p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+        {/* Today's summary */}
+        <section className="rounded-2xl border border-outline-variant/45 bg-surface p-5 sm:p-6 shadow-xs flex flex-col justify-between gap-4">
           <div>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -350,29 +356,29 @@ export default function HomeClient({
                 {selectedSite ? ` for ${selectedSite.name}` : ""}.
               </p>
             ) : (
-              <dl className="mt-4 grid grid-cols-3 gap-3">
-                <div className="rounded-lg bg-surface-container-low p-3">
+              <dl className="mt-4 grid grid-cols-3 gap-2.5">
+                <div className="rounded-xl bg-surface-container-low p-3">
                   <dt className="text-[11px] font-medium text-muted">Updates</dt>
-                  <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
+                  <dd className="mt-1 text-xl font-bold tabular-nums text-foreground">
                     {todaysEvents.length}
                   </dd>
                 </div>
-                <div className="rounded-lg bg-surface-container-low p-3">
-                  <dt className="text-[11px] font-medium text-foreground">
+                <div className="rounded-xl bg-surface-container-low p-3">
+                  <dt className="text-[11px] font-medium text-muted">
                     Confirmed
                   </dt>
-                  <dd className="mt-1 text-lg font-bold tabular-nums text-white">
+                  <dd className="mt-1 text-xl font-bold tabular-nums text-white">
                     {
                       todaysEvents.filter((e) => e.status === "confirmed")
                         .length
                     }
                   </dd>
                 </div>
-                <div className="rounded-lg bg-surface-container-low p-3">
+                <div className="rounded-xl bg-surface-container-low p-3">
                   <dt className="text-[11px] font-medium text-muted">
                     Reported
                   </dt>
-                  <dd className="mt-1 text-lg font-bold tabular-nums text-foreground">
+                  <dd className="mt-1 text-xl font-bold tabular-nums text-foreground">
                     {
                       todaysEvents.filter((e) => e.status === "reported")
                         .length
@@ -383,7 +389,7 @@ export default function HomeClient({
             )}
           </div>
 
-          <div className="mt-4 flex items-center justify-between border-t border-outline-variant/35 pt-3 text-xs text-muted">
+          <div className="flex items-center justify-between border-t border-outline-variant/35 pt-3 text-xs text-muted">
             <span>
               {sites.length} {sites.length === 1 ? "site" : "sites"} accessible
             </span>
@@ -392,14 +398,14 @@ export default function HomeClient({
                 className="font-semibold text-primary hover:underline"
                 href={`/sites/${selectedSite.id}`}
               >
-                Open full site &rarr;
+                Open full site →
               </Link>
             )}
           </div>
         </section>
       </section>
 
-      {/* Items awaiting confirmation */}
+      {/* ── Items awaiting confirmation ── */}
       <section className="space-y-3">
         <div className="flex items-end justify-between gap-3">
           <div>
@@ -407,8 +413,7 @@ export default function HomeClient({
               Items awaiting confirmation
             </h2>
             <p className="mt-0.5 text-sm text-muted">
-              Voice transcripts waiting for review and reported updates not yet
-              confirmed.
+              Voice transcripts and reported updates not yet confirmed.
             </p>
           </div>
         </div>
@@ -421,10 +426,10 @@ export default function HomeClient({
             description="New voice recordings and unconfirmed daily updates will appear here until reviewed."
           />
         ) : (
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             {pendingCandidates.map((candidate) => (
               <Link
-                className="flex flex-col justify-between rounded-xl border border-outline-variant/60 bg-surface p-4 shadow-xs transition-all hover:border-white/40 hover:shadow-sm"
+                className="group flex flex-col justify-between rounded-2xl border border-outline-variant/60 bg-surface p-4 shadow-xs transition-all hover:border-white/40 hover:shadow-sm active:scale-[0.99]"
                 href={`/sites/${candidate.site_id}/voice/${candidate.id}`}
                 key={candidate.id}
               >
@@ -438,22 +443,21 @@ export default function HomeClient({
                 <p className="mt-2.5 line-clamp-2 text-sm font-medium text-foreground">
                   {candidate.transcript}
                 </p>
-                <p className="mt-3 text-xs font-semibold text-foreground">
-                  Review transcript &rarr;
+                <p className="mt-3 text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
+                  Review transcript →
                 </p>
               </Link>
             ))}
 
             {itemsAwaitingConfirmation.slice(0, 4).map((event) => (
               <Link
-                className="flex flex-col justify-between rounded-xl border border-outline-variant/45 bg-surface p-4 shadow-xs transition-all hover:border-primary/40 hover:shadow-sm"
+                className="group flex flex-col justify-between rounded-2xl border border-outline-variant/45 bg-surface p-4 shadow-xs transition-all hover:border-primary/40 hover:shadow-sm active:scale-[0.99]"
                 href={`/sites/${event.site_id}#event-${event.id}`}
                 key={event.id}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-medium text-muted">
-                    {event.siteName} ·{" "}
-                    {formatEventTypeLabel(event.event_type)}
+                    {event.siteName} · {formatEventTypeLabel(event.event_type)}
                   </span>
                   <StatusBadge status={event.status} />
                 </div>
@@ -473,8 +477,9 @@ export default function HomeClient({
         )}
       </section>
 
-      {/* Recent timeline updates + Recent evidence uploads */}
+      {/* ── Recent timeline + Evidence ── */}
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+        {/* Timeline */}
         <div className="space-y-3">
           <div className="flex items-end justify-between gap-3">
             <div>
@@ -486,7 +491,7 @@ export default function HomeClient({
               </p>
             </div>
             <Link
-              className="text-sm font-semibold text-primary hover:underline"
+              className="shrink-0 text-sm font-semibold text-primary hover:underline"
               href="/timeline"
             >
               View timeline
@@ -506,10 +511,10 @@ export default function HomeClient({
               title="No timeline updates"
             />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {recentEvents.slice(0, 5).map((event) => (
                 <Link
-                  className="block rounded-xl border border-outline-variant/45 bg-surface p-4 shadow-xs transition-all hover:border-primary/35 hover:shadow-sm sm:p-5"
+                  className="block rounded-2xl border border-outline-variant/45 bg-surface p-4 shadow-xs transition-all hover:border-primary/35 hover:shadow-sm active:scale-[0.995] sm:p-5"
                   href={`/sites/${event.site_id}#event-${event.id}`}
                   key={event.id}
                 >
@@ -552,6 +557,7 @@ export default function HomeClient({
           )}
         </div>
 
+        {/* Evidence */}
         <div className="space-y-3">
           <div className="flex items-end justify-between gap-3">
             <div>
@@ -563,7 +569,7 @@ export default function HomeClient({
               </p>
             </div>
             <Link
-              className="text-sm font-semibold text-primary hover:underline"
+              className="shrink-0 text-sm font-semibold text-primary hover:underline"
               href={
                 selectedSite
                   ? `/evidence?siteId=${selectedSite.id}`
@@ -585,26 +591,26 @@ export default function HomeClient({
               title="No evidence uploaded yet"
             />
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+            <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-1">
               {siteEvidence.map((item) => {
                 const isImage = item.mime_type.startsWith("image/");
                 return (
                   <Link
-                    className="flex items-center gap-3.5 rounded-xl border border-outline-variant/45 bg-surface p-3 shadow-xs transition-all hover:border-primary/35 hover:shadow-sm"
+                    className="flex items-center gap-3.5 rounded-2xl border border-outline-variant/45 bg-surface p-3.5 shadow-xs transition-all hover:border-primary/35 hover:shadow-sm active:scale-[0.99]"
                     href={`/evidence?siteId=${item.site_id}`}
                     key={item.id}
                   >
                     {isImage ? (
                       <Image
                         alt={`Evidence thumbnail: ${item.file_name}`}
-                        className="size-14 shrink-0 rounded-lg bg-surface-container-low object-cover"
+                        className="size-14 shrink-0 rounded-xl bg-surface-container-low object-cover"
                         height={56}
                         src={item.signedUrl}
                         unoptimized
                         width={56}
                       />
                     ) : (
-                      <span className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-surface-container-low text-primary">
+                      <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-surface-container-low text-primary">
                         {item.category === "audio" ? (
                           <Mic aria-hidden="true" size={18} />
                         ) : (
@@ -650,6 +656,45 @@ export default function HomeClient({
   );
 }
 
+function KpiCard({
+  icon: Icon,
+  label,
+  value,
+  sub,
+  accent,
+}: {
+  icon: LucideIcon;
+  label: string;
+  value: number;
+  sub: string;
+  accent?: "danger";
+}) {
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-outline-variant/45 bg-surface p-4 shadow-xs sm:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-muted leading-4">
+          {label}
+        </span>
+        <span
+          className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${
+            accent === "danger"
+              ? "bg-error-container text-danger"
+              : "bg-surface-container text-primary"
+          }`}
+        >
+          <Icon aria-hidden="true" size={16} />
+        </span>
+      </div>
+      <div className="mt-3 flex items-baseline gap-2">
+        <span className="font-display text-3xl font-bold tracking-tight text-foreground tabular-nums">
+          {value}
+        </span>
+        <span className="truncate text-xs font-medium text-muted">{sub}</span>
+      </div>
+    </div>
+  );
+}
+
 function EmptyPanel({
   icon: Icon,
   title,
@@ -664,9 +709,9 @@ function EmptyPanel({
   actionLabel?: string;
 }) {
   return (
-    <section className="rounded-xl border border-outline-variant/45 bg-surface p-5 sm:p-6 shadow-xs">
+    <section className="rounded-2xl border border-outline-variant/45 bg-surface p-5 sm:p-6 shadow-xs">
       <div className="flex items-start gap-3.5">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-container-low text-primary">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-container-low text-primary">
           <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
         </span>
         <div>

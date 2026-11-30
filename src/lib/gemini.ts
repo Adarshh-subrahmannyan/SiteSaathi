@@ -12,8 +12,9 @@ import {
 } from "@/lib/ask-contract";
 
 const GROQ_WHISPER_MODELS = [
-  "whisper-large-v3-turbo",
   "whisper-large-v3",
+  "whisper-large-v3-turbo",
+  "distil-whisper-large-v3-en",
 ] as const;
 const GROQ_CHAT_MODELS = [
   "llama-3.3-70b-versatile",
@@ -179,8 +180,11 @@ const AUDIO_EXT_MAP: Record<string, string> = {
   "audio/ogg": "ogg",
   "audio/wav": "wav",
   "audio/mpeg": "mp3",
+  "audio/mp3": "mp3",
   "audio/mp4": "m4a",
+  "audio/m4a": "m4a",
   "audio/aac": "aac",
+  "audio/flac": "flac",
 };
 
 async function transcribeAudioWithGroq(
@@ -188,17 +192,18 @@ async function transcribeAudioWithGroq(
   mimeType: string,
 ): Promise<{ text: string; language?: string }> {
   const apiKey = getApiKey();
-  const ext = AUDIO_EXT_MAP[mimeType] ?? "webm";
+  const cleanMime = mimeType.split(";")[0]?.trim().toLowerCase() || "audio/webm";
+  const ext = AUDIO_EXT_MAP[cleanMime] ?? "webm";
   let lastStatus: number | null = null;
+  let lastErrorMessage: string | null = null;
   let hadNetworkError = false;
 
   for (const model of GROQ_WHISPER_MODELS) {
     const formData = new FormData();
-    formData.append(
-      "file",
-      new Blob([new Uint8Array(audio)], { type: mimeType }),
-      `recording.${ext}`,
-    );
+    const audioFile = new File([new Uint8Array(audio)], `recording.${ext}`, {
+      type: cleanMime,
+    });
+    formData.append("file", audioFile);
     formData.append("model", model);
     formData.append("response_format", "verbose_json");
 
@@ -246,25 +251,36 @@ async function transcribeAudioWithGroq(
     }
 
     lastStatus = response.status;
+    try {
+      const errData = (await response.json()) as { error?: { message?: string } };
+      if (errData?.error?.message) {
+        lastErrorMessage = errData.error.message;
+      }
+    } catch {
+      // Body wasn't JSON
+    }
+
     if (!FALLBACK_STATUSES.has(response.status)) {
+      const reason = lastErrorMessage ? `: ${lastErrorMessage}` : "";
       throw new GeminiRequestError(
-        `The transcription service returned status ${response.status}. Try again shortly.`,
+        `The transcription service returned status ${response.status}${reason}. Try again shortly.`,
       );
     }
   }
 
   if (lastStatus !== null) {
+    const reason = lastErrorMessage ? `: ${lastErrorMessage}` : "";
     throw new GeminiRequestError(
-      `The transcription service returned status ${lastStatus}. Try again shortly.`,
+      `The transcription service returned status ${lastStatus}${reason}. Try again shortly or use Browser speech.`,
     );
   }
   if (hadNetworkError) {
     throw new GeminiRequestError(
-      "The transcription service could not be reached. Try again shortly.",
+      "The transcription service could not be reached. Try again shortly or use Browser speech.",
     );
   }
   throw new GeminiRequestError(
-    "The transcription service could not be reached. Try again shortly.",
+    "The transcription service could not be reached. Try again shortly or use Browser speech.",
   );
 }
 

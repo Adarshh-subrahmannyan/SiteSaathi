@@ -40,14 +40,14 @@ function SitePicker({
     <details className={`site-picker group relative ${compact ? "min-w-0" : ""}`}>
       <summary
         aria-label="Choose a site"
-        className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-outline-variant/50 bg-surface-container-low px-3 text-left outline-none transition-colors hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary-container/50 [&::-webkit-details-marker]:hidden ${
-          compact ? "max-w-[175px] px-2.5" : "max-w-[230px]"
+        className={`flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-xl border border-outline-variant/50 bg-surface-container-low px-3 text-left outline-none transition-colors hover:bg-surface-container focus-visible:ring-2 focus-visible:ring-primary-container/50 [&::-webkit-details-marker]:hidden ${
+          compact ? "max-w-[160px] px-2.5" : "max-w-[220px]"
         }`}
       >
         <Building2
           aria-hidden="true"
           className="shrink-0 text-primary"
-          size={16}
+          size={15}
           strokeWidth={1.9}
         />
         <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground sm:text-sm">
@@ -55,13 +55,11 @@ function SitePicker({
         </span>
         <ChevronDown
           aria-hidden="true"
-          className="shrink-0 text-muted transition-transform group-open:rotate-180"
-          size={14}
+          className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-180"
+          size={13}
         />
       </summary>
-      <div
-        className="absolute right-0 top-[calc(100%+8px)] z-50 w-64 rounded-xl border border-outline-variant/60 bg-surface p-2.5 shadow-[0_14px_32px_-8px_rgba(11,28,48,0.16)]"
-      >
+      <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-64 rounded-2xl border border-outline-variant/60 bg-surface p-2.5 shadow-[0_16px_40px_-8px_rgba(0,0,0,0.4)]">
         <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">
           Your sites
         </p>
@@ -73,7 +71,7 @@ function SitePicker({
           ) : (
             sites.map((site) => (
               <Link
-                className={`block truncate rounded-lg px-2.5 py-2 text-sm transition-colors hover:bg-surface-container-low ${
+                className={`block truncate rounded-xl px-2.5 py-2 text-sm transition-colors hover:bg-surface-container-low ${
                   site.id === activeSiteId
                     ? "bg-surface-container font-semibold text-primary"
                     : "text-foreground"
@@ -87,7 +85,7 @@ function SitePicker({
           )}
         </div>
         <Link
-          className="mt-2 block rounded-lg border-t border-outline-variant/40 px-2.5 pt-2.5 pb-1 text-sm font-semibold text-primary hover:underline"
+          className="mt-2 block rounded-xl border-t border-outline-variant/40 px-2.5 pt-2.5 pb-1 text-sm font-semibold text-primary hover:underline"
           href="/sites/new"
         >
           + Create a site
@@ -175,8 +173,8 @@ function Navigation({
       <ul
         className={
           mobile
-            ? "grid grid-cols-5 items-end gap-1"
-            : "flex items-center gap-1"
+            ? "grid grid-cols-5 items-end"
+            : "flex items-center gap-0.5"
         }
       >
         {items.map(({ label, icon: Icon, href, matchKey }) => {
@@ -195,19 +193,19 @@ function Navigation({
 
           if (isCapture) {
             return (
-              <li className="flex min-w-0 flex-col items-center" key={label}>
+              <li className="flex min-w-0 flex-col items-center pb-1" key={label}>
                 <Link
                   aria-current={active ? "page" : undefined}
                   aria-label="Record site update"
-                  className={`flex size-12 -translate-y-2 items-center justify-center rounded-full bg-white text-[#12131a] shadow-lg shadow-black/40 transition-transform motion-safe:active:scale-[0.94] ${
+                  className={`flex size-14 -translate-y-3 items-center justify-center rounded-full bg-white text-[#12131a] shadow-lg shadow-black/50 transition-transform motion-safe:active:scale-[0.90] ${
                     active ? "ring-2 ring-white/50 ring-offset-2 ring-offset-background" : ""
                   }`}
                   href={href}
                 >
-                  <Icon aria-hidden="true" size={20} strokeWidth={2.2} />
+                  <Icon aria-hidden="true" size={22} strokeWidth={2.2} />
                 </Link>
                 <span
-                  className={`mt-0.5 text-[10px] font-semibold ${
+                  className={`-mt-1 text-[10px] font-semibold leading-none ${
                     active ? "text-white" : "text-muted"
                   }`}
                 >
@@ -223,12 +221,12 @@ function Navigation({
                 aria-current={active ? "page" : undefined}
                 className={
                   mobile
-                    ? `flex min-h-14 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[10px] font-semibold transition-colors ${
+                    ? `flex flex-col items-center justify-end gap-1 py-2 px-1 text-[10px] font-semibold transition-colors ${
                         active
-                          ? "bg-surface-container-high text-white"
-                          : "text-muted hover:bg-surface-container-low hover:text-foreground"
+                          ? "text-white"
+                          : "text-muted hover:text-foreground"
                       }`
-                    : `inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
+                    : `inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors whitespace-nowrap ${
                         active
                           ? "bg-white text-[#12131a] font-semibold shadow-xs"
                           : "text-muted hover:bg-surface-container-high hover:text-foreground"
@@ -237,7 +235,15 @@ function Navigation({
                 href={href}
               >
                 {mobile && (
-                  <Icon aria-hidden="true" size={18} strokeWidth={1.8} />
+                  <span
+                    className={`relative flex size-6 items-center justify-center ${
+                      active
+                        ? "after:absolute after:-bottom-1 after:left-1/2 after:h-0.5 after:w-4 after:-translate-x-1/2 after:rounded-full after:bg-white after:content-['']"
+                        : ""
+                    }`}
+                  >
+                    <Icon aria-hidden="true" size={20} strokeWidth={active ? 2.2 : 1.8} />
+                  </span>
                 )}
                 <span className="truncate">{label}</span>
               </Link>
@@ -264,20 +270,21 @@ export function SiteShell({
 }) {
   return (
     <div className="min-h-dvh bg-background text-foreground flex flex-col">
-      {/* Stitch Charcoal Frosted Top Header */}
-      <header className="sticky top-0 z-40 border-b border-outline-variant/45 bg-background/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-6 min-w-0">
+      {/* ── Top Header ── */}
+      <header className="sticky top-0 z-40 border-b border-outline-variant/40 bg-background/90 backdrop-blur-2xl">
+        <div className="mx-auto flex h-15 w-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+          {/* Brand + Desktop nav */}
+          <div className="flex items-center gap-4 min-w-0">
             <Link
               aria-label="SiteSaathi home"
-              className="flex shrink-0 items-center gap-2.5 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+              className="flex shrink-0 items-center gap-2.5 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
               href="/"
             >
-              <span className="flex size-9 items-center justify-center rounded-lg bg-white text-[#12131a] shadow-sm">
-                <HardHat aria-hidden="true" size={20} strokeWidth={2} />
+              <span className="flex size-9 items-center justify-center rounded-xl bg-white text-[#12131a] shadow-sm">
+                <HardHat aria-hidden="true" size={19} strokeWidth={2} />
               </span>
               <span className="flex flex-col leading-none">
-                <span className="font-display text-base font-bold tracking-tight text-foreground">
+                <span className="font-display text-[15px] font-bold tracking-tight text-foreground">
                   SiteSaathi
                 </span>
                 <span className="mt-0.5 hidden sm:block text-[11px] font-medium text-muted">
@@ -295,7 +302,8 @@ export function SiteShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 sm:gap-3">
+          {/* Right side: site picker + auth */}
+          <div className="flex items-center gap-2 sm:gap-2.5">
             <div className="hidden md:block">
               <SitePicker activeSiteId={activeSiteId} sites={sites} />
             </div>
@@ -312,7 +320,7 @@ export function SiteShell({
               <form action={signOut}>
                 <button
                   aria-label="Sign out"
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-outline-variant/50 bg-surface px-3 text-xs font-semibold text-muted transition-colors hover:bg-surface-container-low hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary-container/60"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-outline-variant/50 bg-surface px-3 text-xs font-semibold text-muted transition-colors hover:bg-surface-container-low hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary-container/60"
                   type="submit"
                 >
                   <LogOut aria-hidden="true" size={15} />
@@ -324,7 +332,8 @@ export function SiteShell({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-28 pt-6 sm:px-6 sm:pt-8 md:pb-12 lg:px-8">
+      {/* ── Page content ── */}
+      <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-28 pt-5 sm:px-6 sm:pt-7 md:pb-14 lg:px-8">
         <PageTransition>{children}</PageTransition>
         <footer className="mt-12 border-t border-outline-variant/40 pt-5 text-xs leading-5 text-muted flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <span>
@@ -337,8 +346,8 @@ export function SiteShell({
         </footer>
       </main>
 
-      {/* Mobile Bottom Navigation */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant/50 bg-surface/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 backdrop-blur-xl xl:hidden">
+      {/* ── Mobile Bottom Navigation ── */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-outline-variant/50 bg-surface/95 px-1 pb-[max(env(safe-area-inset-bottom),8px)] pt-1 backdrop-blur-2xl xl:hidden">
         <Navigation
           activeHref={activeHref}
           activeSiteId={activeSiteId}

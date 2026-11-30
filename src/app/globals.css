@@ -77,6 +77,8 @@
 html {
   min-height: 100%;
   background: var(--background);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -87,6 +89,17 @@ body {
   font-family: var(--font-site);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Momentum scrolling on iOS */
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: none;
+}
+
+/* Scrollable containers get momentum scroll */
+[data-scroll],
+.overflow-y-auto,
+.overflow-auto {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
 
 button,
@@ -98,6 +111,36 @@ summary {
 ::selection {
   background: rgb(255 255 255 / 22%);
   color: #ffffff;
+}
+
+/* ── Touch target minimum (44 × 44 on coarse pointer) ─── */
+/* Applied via Tailwind min-h-* classes on interactive elements. */
+/* This CSS rule ensures nav links and icon-only buttons also meet the threshold. */
+@media (pointer: coarse) {
+  :where(button, [role="button"], nav a) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+}
+
+/* Scroll padding so focused elements stay clear of the sticky bottom nav (≈ 72px) */
+html {
+  scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Text layout */
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+p, li {
+  overflow-wrap: break-word;
+}
+
+/* Media never overflows its column */
+img, video {
+  max-inline-size: 100%;
+  block-size: auto;
 }
 
 /* Native <dialog> scroll containment (prevents page scroll behind modal) */
