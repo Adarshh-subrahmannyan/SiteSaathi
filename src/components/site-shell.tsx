@@ -7,7 +7,6 @@ import {
   House,
   LogOut,
   MessageCircleQuestion,
-  Mic,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
@@ -106,14 +105,13 @@ function Navigation({
   activeSiteId?: string;
   sites?: Site[];
 }) {
-  const resolvedSiteId = activeSiteId ?? sites[0]?.id;
+  const resolvedSite =
+    sites.find((s) => s.id === activeSiteId) ?? sites[0] ?? null;
+  const resolvedSiteId = resolvedSite?.id ?? activeSiteId;
   const askHref = resolvedSiteId ? `/sites/${resolvedSiteId}/ask` : "/ask";
   const evidenceHref = activeSiteId
     ? `/evidence?siteId=${activeSiteId}`
     : "/evidence";
-  const captureHref = resolvedSiteId
-    ? `/sites/${resolvedSiteId}/voice`
-    : "/sites/new";
 
   const desktopItems: NavigationItem[] = [
     { label: "Sites & Projects", icon: House, href: "/", matchKey: "/" },
@@ -122,12 +120,6 @@ function Navigation({
       icon: CalendarDays,
       href: resolvedSiteId ? `/sites/${resolvedSiteId}` : "/timeline",
       matchKey: "/timeline",
-    },
-    {
-      label: "Voice Ingest & Review",
-      icon: Mic,
-      href: captureHref,
-      matchKey: "/capture",
     },
     {
       label: "Evidence Library",
@@ -148,21 +140,20 @@ function Navigation({
     {
       label: "Timeline",
       icon: CalendarDays,
-      href: "/timeline",
+      href: resolvedSiteId ? `/sites/${resolvedSiteId}` : "/timeline",
       matchKey: "/timeline",
-    },
-    { label: "Capture", icon: Mic, href: captureHref, matchKey: "/capture" },
-    {
-      label: "Ask",
-      icon: MessageCircleQuestion,
-      href: askHref,
-      matchKey: "/ask",
     },
     {
       label: "Evidence",
       icon: FileImage,
       href: evidenceHref,
       matchKey: "/evidence",
+    },
+    {
+      label: "Ask",
+      icon: MessageCircleQuestion,
+      href: askHref,
+      matchKey: "/ask",
     },
   ];
 
@@ -173,15 +164,13 @@ function Navigation({
       <ul
         className={
           mobile
-            ? "grid grid-cols-5 items-end"
+            ? "grid grid-cols-4 items-end"
             : "flex items-center gap-0.5"
         }
       >
         {items.map(({ label, icon: Icon, href, matchKey }) => {
-          const isCapture = mobile && matchKey === "/capture";
           const active =
             href === activeHref ||
-            (matchKey === "/capture" && activeHref === "/capture") ||
             (matchKey === "/ask" &&
               (activeHref === "/ask" || Boolean(activeHref?.includes("/ask")))) ||
             (matchKey === "/evidence" &&
@@ -190,30 +179,6 @@ function Navigation({
             (matchKey === "/timeline" &&
               (activeHref === "/timeline" ||
                 (Boolean(activeSiteId) && activeHref === `/sites/${activeSiteId}`)));
-
-          if (isCapture) {
-            return (
-              <li className="flex min-w-0 flex-col items-center pb-1" key={label}>
-                <Link
-                  aria-current={active ? "page" : undefined}
-                  aria-label="Record site update"
-                  className={`flex size-14 -translate-y-3 items-center justify-center rounded-full bg-white text-[#12131a] shadow-lg shadow-black/50 transition-transform motion-safe:active:scale-[0.90] ${
-                    active ? "ring-2 ring-white/50 ring-offset-2 ring-offset-background" : ""
-                  }`}
-                  href={href}
-                >
-                  <Icon aria-hidden="true" size={22} strokeWidth={2.2} />
-                </Link>
-                <span
-                  className={`-mt-1 text-[10px] font-semibold leading-none ${
-                    active ? "text-white" : "text-muted"
-                  }`}
-                >
-                  {label}
-                </span>
-              </li>
-            );
-          }
 
           return (
             <li className="min-w-0" key={label}>

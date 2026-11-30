@@ -13,6 +13,7 @@ import {
   getSite,
   getSiteEvidence,
   getVoiceCandidate,
+  isUuid,
 } from "@/lib/site-data";
 
 export default async function VoiceCandidatePage({
@@ -21,6 +22,10 @@ export default async function VoiceCandidatePage({
   params: Promise<{ siteId: string; candidateId: string }>;
 }) {
   const { siteId, candidateId } = await params;
+  if (!isUuid(siteId) || !isUuid(candidateId)) {
+    notFound();
+  }
+
   const [site, sites, candidate, siteEvidence] = await Promise.all([
     getSite(siteId),
     getAccessibleSites(),

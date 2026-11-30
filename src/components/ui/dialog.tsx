@@ -109,8 +109,8 @@ export function ModalDialog({
           )}
         </div>
         <button
-          aria-label="Close preview"
-          className="flex size-10 shrink-0 items-center justify-center rounded-md border border-white/[0.1] bg-elevated text-muted transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          aria-label="Close dialog"
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-white/25 bg-[#2d2e37] text-white transition-all hover:bg-white/20 hover:border-white/40 focus-visible:outline-2 focus-visible:outline-primary cursor-pointer shadow-xs"
           onClick={() => dialogRef.current?.close()}
           type="button"
         >

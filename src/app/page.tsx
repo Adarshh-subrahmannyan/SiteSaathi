@@ -53,9 +53,7 @@ export default async function Home({
     (ev) => ev.status === "reported",
   );
 
-  const captureHref = selectedSite
-    ? `/sites/${selectedSite.id}/voice`
-    : "/sites/new";
+  const captureHref = "/sites/new";
   const askHref = selectedSite ? `/sites/${selectedSite.id}/ask` : "/ask";
 
   return (

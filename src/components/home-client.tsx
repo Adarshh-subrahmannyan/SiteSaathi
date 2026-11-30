@@ -203,6 +203,7 @@ export default function HomeClient({
               </div>
               <VoiceRecorder
                 autoStart
+                isInModal
                 siteId={selectedSite.id}
                 siteName={selectedSite.name}
               />

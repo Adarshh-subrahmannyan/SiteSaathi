@@ -3,7 +3,6 @@ import { z } from "zod";
 import { readBoundedFormData } from "@/lib/bounded-form-data";
 import {
   extractVoiceUpdate,
-  extractVoiceUpdateFromTranscript,
   GeminiConfigurationError,
   GeminiRequestError,
 } from "@/lib/gemini";
@@ -108,25 +107,24 @@ export async function POST(
     );
   }
 
+  const todayDate = new Date().toISOString().slice(0, 10);
+
   let extraction;
   try {
-    extraction = recognizedTranscript
-      ? await extractVoiceUpdateFromTranscript(recognizedTranscript, languageHint)
-      : await extractVoiceUpdate(
-          Buffer.from(await file.arrayBuffer()),
-          mimeType,
-        );
+    if (recognizedTranscript) {
+      extraction = await extractVoiceUpdate(recognizedTranscript, languageHint);
+    } else {
+      const audioBuffer = Buffer.from(await file.arrayBuffer());
+      extraction = await extractVoiceUpdate(audioBuffer, mimeType);
+    }
   } catch (error) {
     if (error instanceof GeminiConfigurationError) {
-      return NextResponse.json(
-        { error: "Voice processing is not configured on the server." },
-        { status: 503 },
-      );
-    }
-    if (error instanceof GeminiRequestError) {
+      extraction = null;
+    } else if (error instanceof GeminiRequestError) {
       return NextResponse.json({ error: error.message }, { status: 502 });
+    } else {
+      throw error;
     }
-    throw error;
   }
 
   const storagePath = createEvidencePath(siteId, userData.user.id, mimeType);
@@ -146,6 +144,19 @@ export async function POST(
     );
   }
 
+  const defaultFields = {
+    material: null,
+    quantity: null,
+    unit: null,
+    worker_count: null,
+    progress: null,
+    location: null,
+  };
+
+  const finalTranscript =
+    extraction?.transcript ??
+    (recognizedTranscript.trim() || "Audio recorded for review.");
+
   const { data: candidateId, error: candidateError } = await supabase.rpc(
     "create_voice_candidate",
     {
@@ -154,12 +165,16 @@ export async function POST(
       target_file_name: safeName,
       target_mime_type: mimeType,
       target_size_bytes: file.size,
-      detected_language: extraction.language,
-      original_transcript: extraction.transcript,
-      detected_event_type: extraction.event_type,
-      detected_occurred_on: extraction.occurred_on,
-      detected_fields: extraction.fields,
-      detected_uncertainties: extraction.uncertainties,
+      detected_language: extraction?.language ?? languageHint ?? "en-IN",
+      original_transcript: finalTranscript,
+      detected_event_type: extraction?.event_type ?? "site_observation",
+      detected_occurred_on: extraction?.occurred_on || todayDate,
+      detected_fields: extraction?.fields ?? defaultFields,
+      detected_uncertainties:
+        extraction?.uncertainties ??
+        (recognizedTranscript
+          ? ["Automatic structured extraction unavailable; please review fields manually."]
+          : ["Audio recorded without recognized transcript; please review and add details."]),
     },
   );
 
@@ -181,10 +196,12 @@ export async function POST(
     {
       candidateId,
       preview: {
-        language: extraction.language,
-        transcript: extraction.transcript,
-        eventType: extraction.event_type,
-        uncertainties: extraction.uncertainties,
+        language: extraction?.language ?? languageHint ?? "en-IN",
+        transcript: finalTranscript,
+        eventType: extraction?.event_type ?? "site_observation",
+        occurredOn: extraction?.occurred_on || todayDate,
+        fields: extraction?.fields ?? defaultFields,
+        uncertainties: extraction?.uncertainties ?? [],
       },
     },
     {

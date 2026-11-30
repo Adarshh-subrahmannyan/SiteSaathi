@@ -39,12 +39,13 @@ export function CaptureTrigger({
         {children}
       </Button>
       <ModalDialog
-        description={`Record a voice update for ${siteName ?? "this site"}. Audio is transcribed into an editable candidate for human review.`}
+        className="max-w-lg"
+        description={`Record up to 3 minutes. Audio is transcribed into an editable candidate for human review.`}
         onClose={closeCapture}
         open={open}
         title={`Record at ${siteName ?? "your site"}`}
       >
-        <VoiceRecorder autoStart siteId={siteId} siteName={siteName} />
+        <VoiceRecorder autoStart isInModal siteId={siteId} siteName={siteName} />
       </ModalDialog>
     </>
   );

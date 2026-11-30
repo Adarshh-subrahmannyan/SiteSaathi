@@ -28,6 +28,13 @@ export type VoiceCandidate =
 export type SiteInvite =
   Database["public"]["Tables"]["site_invites"]["Row"];
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID_REGEX.test(value);
+}
+
 export type TimelineEventEvidence = {
   id: string;
   file_name: string;
@@ -148,6 +155,9 @@ export async function getOrganizations(): Promise<Organization[]> {
 }
 
 export async function getSite(siteId: string): Promise<Site | null> {
+  if (!isUuid(siteId)) {
+    return null;
+  }
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("sites")
@@ -313,6 +323,9 @@ export async function getSiteEvidence(
 export async function getEvidenceById(
   evidenceId: string,
 ): Promise<StoredEvidence | null> {
+  if (!isUuid(evidenceId)) {
+    return null;
+  }
   const supabase = await createSupabaseServerClient();
   const { data: item, error } = await supabase
     .from("evidence")
@@ -349,6 +362,9 @@ export async function getEvidenceById(
 export async function getVoiceCandidate(
   candidateId: string,
 ): Promise<VoiceCandidate | null> {
+  if (!isUuid(candidateId)) {
+    return null;
+  }
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("voice_candidates")

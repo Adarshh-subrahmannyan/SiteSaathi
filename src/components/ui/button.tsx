@@ -9,17 +9,17 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-[#12131a] shadow-sm hover:bg-primary-container",
+          "bg-white text-[#12131a] font-semibold shadow-md hover:bg-[#e6e6e6] active:scale-[0.98]",
         secondary:
-          "border border-outline-variant/60 bg-surface-container-high text-foreground hover:bg-surface-container-highest",
+          "border border-white/20 bg-[#292a34] text-white font-medium shadow-xs hover:bg-[#353744] hover:border-white/35 active:scale-[0.98]",
         outline:
-          "border border-outline-variant bg-transparent text-foreground hover:bg-surface-container-high",
+          "border border-white/30 bg-white/[0.04] text-white font-medium shadow-xs hover:bg-white/[0.12] hover:border-white/50 active:scale-[0.98]",
         ghost:
-          "text-muted hover:bg-surface-container-high hover:text-foreground",
+          "text-foreground font-medium hover:bg-white/[0.1] hover:text-white",
         danger:
-          "bg-error-container text-on-error-container shadow-sm hover:bg-error-container/90 focus-visible:outline-danger",
+          "bg-red-600 text-white font-semibold shadow-md shadow-red-600/30 hover:bg-red-500 active:scale-[0.98]",
         "danger-outline":
-          "border border-danger/45 bg-transparent text-danger hover:bg-error-container/30 focus-visible:outline-danger",
+          "border border-red-500/60 bg-red-500/10 text-red-300 font-medium hover:bg-red-500/20 hover:border-red-500 active:scale-[0.98]",
       },
       size: {
         default: "min-h-11 px-4 py-2",
