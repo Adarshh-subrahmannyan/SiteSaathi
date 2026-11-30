@@ -12,11 +12,15 @@ interface SpeechRecognitionInstance {
   interimResults: boolean;
   lang: string;
   onresult: (event: SpeechRecognitionEventInstance) => void;
-  onerror: (event: Event) => void;
+  onerror: (event: SpeechRecognitionErrorEventInstance) => void;
   onend: (event: Event) => void;
   start(): void;
   stop(): void;
   abort(): void;
+}
+
+interface SpeechRecognitionErrorEventInstance extends Event {
+  error?: string;
 }
 
 interface SpeechRecognitionEventInstance {
@@ -171,6 +175,37 @@ function getBrowserRecordingSupport() {
   );
 }
 
+function getSpeechRecognitionSupport() {
+  return (
+    typeof window !== "undefined" &&
+    Boolean(window.SpeechRecognition ?? window.webkitSpeechRecognition)
+  );
+}
+
+function createSilentWavBlob(): Blob {
+  const buffer = new ArrayBuffer(44 + 1600);
+  const view = new DataView(buffer);
+  const writeStr = (offset: number, value: string) => {
+    for (let i = 0; i < value.length; i++) {
+      view.setUint8(offset + i, value.charCodeAt(i));
+    }
+  };
+  writeStr(0, "RIFF");
+  view.setUint32(4, 36 + 1600, true);
+  writeStr(8, "WAVE");
+  writeStr(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, 16000, true);
+  view.setUint32(28, 32000, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, "data");
+  view.setUint32(40, 1600, true);
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
 function getRecordingMimeType(value: string): string {
   return value.split(";")[0]?.trim().toLowerCase() ?? "";
 }
@@ -178,6 +213,7 @@ function getRecordingMimeType(value: string): string {
 function getRecordingExtension(mimeType: string): string {
   if (mimeType === "audio/mp4") return "m4a";
   if (mimeType === "audio/ogg") return "ogg";
+  if (mimeType === "audio/wav") return "wav";
   return "webm";
 }
 
@@ -210,13 +246,21 @@ export function VoiceRecorder({
     getBrowserRecordingSupport,
     () => false,
   );
+  const speechSupported = useSyncExternalStore(
+    subscribeToBrowserSupport,
+    getSpeechRecognitionSupport,
+    () => false,
+  );
   const [consented, setConsented] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<ExtractionPreview | null>(null);
   const [localTranscription, setLocalTranscription] = useState<string>("");
   const [localTranscribing, setLocalTranscribing] = useState(false);
-  const speechRecognitionRef = useRef<any>(null);
+  const [speechLang, setSpeechLang] = useState<"en-IN" | "hi-IN" | "ml-IN">("en-IN");
+  const speechRecognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const finalTranscriptRef = useRef<string>("");
+  const lastRecordingRef = useRef<{ blob: Blob; mimeType: string } | null>(null);
 
   function cleanupAudioGraph() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -239,11 +283,17 @@ export function VoiceRecorder({
         recorder.onerror = null;
         recorder.stop();
       }
+      speechRecognitionRef.current?.stop();
+      speechRecognitionRef.current = null;
       cleanupAudioGraph();
     };
   }, []);
 
-  async function uploadRecording(blob: Blob, mimeType: string) {
+  async function uploadRecording(
+    blob: Blob,
+    mimeType: string,
+    recognizedTranscript?: { transcript: string; language: string },
+  ) {
     setPhase("processing");
     setError("");
     setPreview(null);
@@ -257,6 +307,10 @@ export function VoiceRecorder({
           { type: mimeType },
         ),
       );
+      if (recognizedTranscript) {
+        formData.append("transcript", recognizedTranscript.transcript);
+        formData.append("language", recognizedTranscript.language);
+      }
       const response = await fetch(`/api/sites/${siteId}/voice`, {
         method: "POST",
         body: formData,
@@ -327,21 +381,29 @@ export function VoiceRecorder({
     const recognition = new SpeechRecognition();
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = "en-IN";
+    recognition.lang = speechLang;
     return recognition;
   }
 
   async function startLocalTranscription() {
+    if (!autoStart && !consented) {
+      setError(
+        "Confirm that you have permission to record and process this audio.",
+      );
+      return;
+    }
     const recognition = initSpeechRecognition();
     if (!recognition) {
       setError("Browser speech recognition is not supported.");
       return;
     }
+    setError("");
+    finalTranscriptRef.current = "";
     setLocalTranscription("");
     setLocalTranscribing(true);
     speechRecognitionRef.current = recognition;
 
-    recognition.onresult = (event: any) => {
+    recognition.onresult = (event: SpeechRecognitionEventInstance) => {
       let final = "";
       let interim = "";
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -352,11 +414,21 @@ export function VoiceRecorder({
           interim += transcript;
         }
       }
-      setLocalTranscription((prev) => prev + final + interim);
+      if (final) {
+        finalTranscriptRef.current += final;
+      }
+      setLocalTranscription((finalTranscriptRef.current + interim).trimStart());
     };
 
-    recognition.onerror = () => {
+    recognition.onerror = (event: SpeechRecognitionErrorEventInstance) => {
       setLocalTranscribing(false);
+      if (event?.error === "not-allowed" || event?.error === "service-not-allowed") {
+        setError(
+          "Microphone or speech recognition permission was denied. Allow access and retry.",
+        );
+      } else if (event?.error === "no-speech") {
+        setError("No speech was detected. Try speaking again.");
+      }
     };
 
     recognition.onend = () => {
@@ -367,6 +439,7 @@ export function VoiceRecorder({
       recognition.start();
     } catch {
       setLocalTranscribing(false);
+      setError("Unable to start browser speech recognition. Please try again.");
     }
   }
 
@@ -380,16 +453,21 @@ export function VoiceRecorder({
   }
 
   function useLocalTranscript() {
-    setPreview({
-      candidateId: `local-${Date.now()}`,
-      language: "en-IN",
-      transcript: localTranscription.trim(),
-      eventType: "site_observation",
-      uncertainties: [],
-    });
+    const transcript = localTranscription.trim();
+    if (!transcript) {
+      setError("Speak something first before sending to Gemini.");
+      return;
+    }
     stopLocalTranscription();
-    setPhase("success");
-    setError("");
+    setLocalTranscription("");
+    const audio = lastRecordingRef.current ?? {
+      blob: createSilentWavBlob(),
+      mimeType: "audio/wav",
+    };
+    void uploadRecording(audio.blob, audio.mimeType, {
+      transcript,
+      language: speechLang,
+    });
   }
 
   async function startRecording(permissionConfirmed = false) {
@@ -484,6 +562,7 @@ export function VoiceRecorder({
           setPhase("error");
           return;
         }
+        lastRecordingRef.current = { blob, mimeType: recordingType };
         void uploadRecording(blob, recordingType);
       };
 
@@ -519,7 +598,9 @@ export function VoiceRecorder({
     }
   }
 
-  startRecordingRef.current = startRecording;
+  useEffect(() => {
+    startRecordingRef.current = startRecording;
+  });
 
   useEffect(() => {
     if (!autoStart || autoStartRequestedRef.current) return;
@@ -733,24 +814,54 @@ export function VoiceRecorder({
             {/* Action controls */}
             <div className="flex flex-col items-center justify-center gap-5 py-6">
               {!isRecording ? (
-                <div className="flex items-center justify-center">
-                  <Button
-                    disabled={
-                      !supported || (!autoStart && !consented) || isProcessing
-                    }
-                    onClick={() => void startRecording()}
-                    className="size-20 rounded-full border border-[#e6bb91] bg-[#d9a574] text-[#171c1b] shadow-[0_0_20px_rgba(217,165,116,0.32)] transition-all hover:bg-[#e6bb91] active:scale-95 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-[#d9a574] disabled:cursor-not-allowed disabled:opacity-100 disabled:border-[#d9a574]/70 disabled:bg-[#493b2e] disabled:text-[#f3c38e] sm:size-24"
-                  >
-                    <Mic aria-hidden="true" size={24} />
-                    <span className="text-[11px] font-bold uppercase tracking-wider">
-                      {phase === "error" ? "Try again" : "Record"}
-                    </span>
-                  </Button>
-                  {!supported && (
-                    <span className="absolute -top-3 -right-3 inline-flex items-center gap-1 rounded-full border border-sand-light/30 bg-sand-light/[0.1] px-2 py-0.5 text-[10px] text-sand-light">
-                      <span className="w-1 h-1 rounded-full bg-sand-light animate-record-pulse" />
-                      Not supported
-                    </span>
+                <div className="flex flex-col items-center justify-center gap-4">
+                  <div className="relative flex items-center justify-center">
+                    <Button
+                      disabled={
+                        !supported || (!autoStart && !consented) || isProcessing || localTranscribing
+                      }
+                      onClick={() => void startRecording()}
+                      className="size-20 rounded-full border border-[#e6bb91] bg-[#d9a574] text-[#171c1b] shadow-[0_0_20px_rgba(217,165,116,0.32)] transition-all hover:bg-[#e6bb91] active:scale-95 flex flex-col items-center justify-center gap-1.5 focus-visible:outline-[#d9a574] disabled:cursor-not-allowed disabled:opacity-100 disabled:border-[#d9a574]/70 disabled:bg-[#493b2e] disabled:text-[#f3c38e] sm:size-24"
+                    >
+                      <Mic aria-hidden="true" size={24} />
+                      <span className="text-[11px] font-bold uppercase tracking-wider">
+                        {phase === "error" ? "Try again" : "Record"}
+                      </span>
+                    </Button>
+                    {!supported && (
+                      <span className="absolute -top-3 -right-3 inline-flex items-center gap-1 rounded-full border border-sand-light/30 bg-sand-light/[0.1] px-2 py-0.5 text-[10px] text-sand-light">
+                        <span className="w-1 h-1 rounded-full bg-sand-light animate-record-pulse" />
+                        Not supported
+                      </span>
+                    )}
+                  </div>
+
+                  {speechSupported && !localTranscribing && !localTranscription && (
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <select
+                        aria-label="Browser speech recognition language"
+                        className="h-9 rounded-md border border-coal-border bg-coal-bg px-2.5 text-xs text-coal-text focus:border-sand-main focus:outline-none"
+                        disabled={isProcessing}
+                        onChange={(event) =>
+                          setSpeechLang(event.target.value as "en-IN" | "hi-IN" | "ml-IN")
+                        }
+                        value={speechLang}
+                      >
+                        <option value="en-IN">English (India)</option>
+                        <option value="hi-IN">Hindi (hi-IN)</option>
+                        <option value="ml-IN">Malayalam (ml-IN)</option>
+                      </select>
+                      <Button
+                        disabled={(!autoStart && !consented) || isProcessing}
+                        onClick={() => void startLocalTranscription()}
+                        type="button"
+                        variant="outline"
+                        className="h-9 border-coal-border text-xs text-coal-text hover:border-sand-main/60 hover:text-sand-main"
+                      >
+                        <Mic aria-hidden="true" size={14} />
+                        Browser speech + Gemini
+                      </Button>
+                    </div>
                   )}
                 </div>
               ) : (
@@ -787,20 +898,20 @@ export function VoiceRecorder({
         </p>
       )}
 
-      {error && !localTranscribing && !localTranscription && (
+      {error && speechSupported && !localTranscribing && !localTranscription && (
         <div
           className="rounded-lg border border-sand-main/30 bg-coal-bg p-4 shadow-sm shadow-sand-main/10"
         >
           <p className="text-sm leading-6 text-coal-text-muted mb-3">
-            The cloud transcription service is unavailable. You can still
-            transcribe locally using your browser (works offline).
+            Cloud audio transcription failed. You can dictate with browser
+            speech recognition and let Gemini convert it into structured fields.
           </p>
           <Button
-            onClick={startLocalTranscription}
+            onClick={() => void startLocalTranscription()}
             className="w-full min-h-11 bg-sand-main text-[#171C1B] hover:bg-sand-light shadow-lg shadow-black/20 transition-colors flex items-center justify-center gap-2"
           >
             <Mic aria-hidden="true" size={16} />
-            Use local browser transcription
+            Use browser speech + Gemini
           </Button>
         </div>
       )}
@@ -808,7 +919,7 @@ export function VoiceRecorder({
       {localTranscribing && (
         <div className="rounded-lg border border-sand-main/30 bg-coal-bg p-4 shadow-sm shadow-sand-main/10">
           <p className="text-sm leading-6 text-coal-text-muted mb-3">
-            Listening… speak now.
+            Listening ({speechLang})… speak now.
           </p>
           <blockquote className="rounded-lg border border-coal-border bg-coal-muted p-3.5 text-sm leading-6 text-coal-text">
             {localTranscription || "…"}
@@ -824,11 +935,12 @@ export function VoiceRecorder({
             </Button>
             {localTranscription.trim() && (
               <Button
+                disabled={isProcessing}
                 onClick={useLocalTranscript}
                 className="bg-sand-main text-[#171C1B] hover:bg-sand-light shadow-lg shadow-black/20"
               >
                 <CheckCircle2 aria-hidden="true" size={16} />
-                Use this transcript
+                Structure with Gemini
               </Button>
             )}
           </div>
@@ -838,20 +950,22 @@ export function VoiceRecorder({
       {!localTranscribing && localTranscription && !preview && (
         <div className="rounded-lg border border-sand-main/30 bg-coal-bg p-4 shadow-sm shadow-sand-main/10">
           <p className="text-sm leading-6 text-coal-text-muted mb-3">
-            Local transcription result:
+            Recognized speech (ready to structure with Gemini):
           </p>
           <blockquote className="rounded-lg border border-coal-border bg-coal-muted p-3.5 text-sm leading-6 text-coal-text">
             {localTranscription}
           </blockquote>
           <div className="flex flex-wrap gap-2 mt-3">
             <Button
+              disabled={isProcessing}
               onClick={useLocalTranscript}
               className="bg-sand-main text-[#171C1B] hover:bg-sand-light shadow-lg shadow-black/20"
             >
               <CheckCircle2 aria-hidden="true" size={16} />
-              Use this transcript
+              Structure with Gemini
             </Button>
             <Button
+              disabled={isProcessing}
               onClick={() => {
                 setLocalTranscription("");
                 setError("");

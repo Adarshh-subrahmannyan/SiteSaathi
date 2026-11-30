@@ -11,7 +11,11 @@ import {
   type RetrievedSiteEvent,
 } from "@/lib/ask-contract";
 
-const MODEL = "gemini-3.8-flash";
+const MODELS = [
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
+] as const;
 const INTERACTIONS_URL =
   "https://generativelanguage.googleapis.com/v1beta/interactions";
 
@@ -186,61 +190,62 @@ export function isGeminiConfigured(): boolean {
   return Boolean(process.env.GEMINI_API_KEY?.trim());
 }
 
-export async function extractVoiceUpdate(
-  audio: Buffer,
-  mimeType: string,
-): Promise<VoiceExtraction> {
+const FALLBACK_STATUSES = new Set([404, 429, 503]);
+
+async function requestGeminiInteraction(
+  bodyWithoutModel: Record<string, unknown>,
+  timeoutMs: number,
+  unreachableMessage: string,
+  statusErrorPrefix: string,
+): Promise<unknown> {
   const apiKey = getApiKey();
-  let response: Response;
+  let lastStatus: number | null = null;
 
-  try {
-    response = await fetch(INTERACTIONS_URL, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-goog-api-key": apiKey,
-        "api-revision": "2026-05-20",
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        input: [
-          { type: "text", text: extractionPrompt },
-          {
-            type: "audio",
-            data: audio.toString("base64"),
-            mime_type: mimeType,
-          },
-        ],
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: responseSchema,
+  for (const model of MODELS) {
+    let response: Response;
+    try {
+      response = await fetch(INTERACTIONS_URL, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-goog-api-key": apiKey,
+          "api-revision": "2026-05-20",
         },
-      }),
-      signal: AbortSignal.timeout(90_000),
-      cache: "no-store",
-    });
-  } catch {
-    throw new GeminiRequestError(
-      "The transcription service could not be reached. Try again shortly.",
-    );
+        body: JSON.stringify({
+          ...bodyWithoutModel,
+          model,
+        }),
+        signal: AbortSignal.timeout(timeoutMs),
+        cache: "no-store",
+      });
+    } catch {
+      throw new GeminiRequestError(unreachableMessage);
+    }
+
+    if (response.ok) {
+      try {
+        return await response.json();
+      } catch {
+        throw new GeminiRequestError(
+          `${statusErrorPrefix} returned an unreadable response.`,
+        );
+      }
+    }
+
+    lastStatus = response.status;
+    if (!FALLBACK_STATUSES.has(response.status)) {
+      throw new GeminiRequestError(
+        `${statusErrorPrefix} returned status ${response.status}. Try again shortly.`,
+      );
+    }
   }
 
-  if (!response.ok) {
-    throw new GeminiRequestError(
-      `The transcription service returned status ${response.status}. Try again shortly.`,
-    );
-  }
+  throw new GeminiRequestError(
+    `${statusErrorPrefix} returned status ${lastStatus ?? 503}. Try again shortly.`,
+  );
+}
 
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new GeminiRequestError(
-      "The transcription service returned an unreadable response.",
-    );
-  }
-
+function parseVoiceExtractionPayload(payload: unknown): VoiceExtraction {
   const outputText = getInteractionOutputText(payload);
 
   if (!outputText) {
@@ -268,12 +273,73 @@ export async function extractVoiceUpdate(
   return parsed.data;
 }
 
+export async function extractVoiceUpdate(
+  audio: Buffer,
+  mimeType: string,
+): Promise<VoiceExtraction> {
+  const payload = await requestGeminiInteraction(
+    {
+      input: [
+        { type: "text", text: extractionPrompt },
+        {
+          type: "audio",
+          data: audio.toString("base64"),
+          mime_type: mimeType,
+        },
+      ],
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: responseSchema,
+      },
+    },
+    90_000,
+    "The transcription service could not be reached. Try again shortly.",
+    "The transcription service",
+  );
+
+  return parseVoiceExtractionPayload(payload);
+}
+
+const transcriptExtractionPrompt = `Convert this browser-recognized construction-site speech transcript into structured candidate fields.
+Preserve the provided transcript text verbatim in the transcript field (do not translate or rewrite it).
+Extract only clearly stated facts. Use null for every field that is not explicitly stated. Never infer a date, quantity, unit, material, worker count, location, or completion. A vague amount is not an exact quantity.
+Set occurred_on only when a calendar date is explicitly stated; otherwise use null. Use an ISO date (YYYY-MM-DD) when stated.
+Use the closest event_type from the allowed values. Put unclear, missing, or conflicting information into uncertainties.
+confirmation_required must always be true. The result is a candidate for human review, never a confirmed record.`;
+
+export async function extractVoiceUpdateFromTranscript(
+  transcript: string,
+  languageHint?: string,
+): Promise<VoiceExtraction> {
+  const cleanTranscript = transcript.trim();
+  const promptWithContext = languageHint
+    ? `${transcriptExtractionPrompt}\n\nRecognized speech language hint: ${languageHint}\nRecognized speech transcript:\n${cleanTranscript}`
+    : `${transcriptExtractionPrompt}\n\nRecognized speech transcript:\n${cleanTranscript}`;
+
+  const payload = await requestGeminiInteraction(
+    {
+      input: [{ type: "text", text: promptWithContext }],
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: responseSchema,
+      },
+    },
+    60_000,
+    "The transcription service could not be reached. Try again shortly.",
+    "The transcription service",
+  );
+
+  return parseVoiceExtractionPayload(payload);
+}
+
 export async function askGeminiSiteMemory(
   question: string,
   siteName: string,
   events: RetrievedSiteEvent[],
 ): Promise<AskSiteResult> {
-  const apiKey = getApiKey();
+  getApiKey();
 
   if (events.length === 0) {
     return {
@@ -326,47 +392,19 @@ ${eventsContext}
 
 QUESTION: ${question}`;
 
-  let response: Response;
-  try {
-    response = await fetch(INTERACTIONS_URL, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-goog-api-key": apiKey,
-        "api-revision": "2026-05-20",
+  const payload = await requestGeminiInteraction(
+    {
+      input: [{ type: "text", text: fullPrompt }],
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: askSiteResponseSchema,
       },
-      body: JSON.stringify({
-        model: MODEL,
-        input: [{ type: "text", text: fullPrompt }],
-        response_format: {
-          type: "text",
-          mime_type: "application/json",
-          schema: askSiteResponseSchema,
-        },
-      }),
-      signal: AbortSignal.timeout(60_000),
-      cache: "no-store",
-    });
-  } catch {
-    throw new GeminiRequestError(
-      "The site memory service could not be reached. Falling back to keyword search.",
-    );
-  }
-
-  if (!response.ok) {
-    throw new GeminiRequestError(
-      `The AI service returned status ${response.status}.`,
-    );
-  }
-
-  let payload: unknown;
-  try {
-    payload = await response.json();
-  } catch {
-    throw new GeminiRequestError(
-      "The AI service returned an unreadable response.",
-    );
-  }
+    },
+    60_000,
+    "The site memory service could not be reached. Falling back to keyword search.",
+    "The AI service",
+  );
 
   const outputText = getInteractionOutputText(payload);
 

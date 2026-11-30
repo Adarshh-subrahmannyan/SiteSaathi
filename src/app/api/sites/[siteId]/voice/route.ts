@@ -1,7 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { readBoundedFormData } from "@/lib/bounded-form-data";
-import { extractVoiceUpdate, GeminiConfigurationError, GeminiRequestError } from "@/lib/gemini";
+import {
+  extractVoiceUpdate,
+  extractVoiceUpdateFromTranscript,
+  GeminiConfigurationError,
+  GeminiRequestError,
+} from "@/lib/gemini";
 import {
   isAudioMimeType,
   createEvidencePath,
@@ -89,12 +94,28 @@ export async function POST(
     return NextResponse.json({ error: "Site not found." }, { status: 404 });
   }
 
+  const rawTranscript = formData.get("transcript");
+  const recognizedTranscript =
+    typeof rawTranscript === "string" ? rawTranscript.trim() : "";
+  const rawLanguage = formData.get("language");
+  const languageHint =
+    typeof rawLanguage === "string" ? rawLanguage.trim() : undefined;
+
+  if (recognizedTranscript.length > 20_000) {
+    return NextResponse.json(
+      { error: "Recognized transcript exceeds the 20,000 character limit." },
+      { status: 400 },
+    );
+  }
+
   let extraction;
   try {
-    extraction = await extractVoiceUpdate(
-      Buffer.from(await file.arrayBuffer()),
-      mimeType,
-    );
+    extraction = recognizedTranscript
+      ? await extractVoiceUpdateFromTranscript(recognizedTranscript, languageHint)
+      : await extractVoiceUpdate(
+          Buffer.from(await file.arrayBuffer()),
+          mimeType,
+        );
   } catch (error) {
     if (error instanceof GeminiConfigurationError) {
       return NextResponse.json(
